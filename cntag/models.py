@@ -159,7 +159,7 @@ class Row(_Record):
     old_discnumber: str = ""
     new_discnumber: str = ""
 
-    _ALIASES: ClassVar[dict[str, str]] = {"_manual": "manual"}   # key used by sessions saved before 0.2
+    _ALIASES: ClassVar[dict[str, str]] = {"_manual": "manual"}   # key older saved sessions use
 
 
 # A local file with what was read from it: the tag fields plus `_duration`,
