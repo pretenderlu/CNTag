@@ -32,21 +32,36 @@ class LayoutMixin:
         body = ttk.Frame(self.root, padding=(self._px(22), self._px(18), self._px(22), self._px(12)))
         body.pack(fill="both", expand=True)
 
-        content = ttk.Frame(body)
+        content = tk.PanedWindow(
+            body,
+            orient="horizontal",
+            bg=BACKGROUND,
+            bd=0,
+            sashwidth=self._px(10),
+            sashrelief="flat",
+            showhandle=False,
+        )
         content.pack(fill="both", expand=True)
         left_panel = RoundedPanel(content, padding=self._px(18), width=self._px(480), radius=self._px(10))
-        left_panel.pack(side="left", fill="y", padx=(0, self._px(12)))
-        left_panel.pack_propagate(False)
+        content.add(left_panel, minsize=self._px(340), width=self._px(480), stretch="never")
         self._build_library_card(left_panel.content)
 
-        right_column = ttk.Frame(content)
-        right_column.pack(side="left", fill="both", expand=True)
+        right_column = tk.PanedWindow(
+            content,
+            orient="vertical",
+            bg=BACKGROUND,
+            bd=0,
+            sashwidth=self._px(10),
+            sashrelief="flat",
+            showhandle=False,
+        )
+        content.add(right_column, minsize=self._px(520), stretch="always")
         candidates_panel = RoundedPanel(right_column, padding=self._px(18), radius=self._px(10))
-        candidates_panel.pack(fill="both", expand=True, pady=(0, self._px(12)))
+        right_column.add(candidates_panel, minsize=self._px(240), stretch="always")
         self._build_candidates_card(candidates_panel.content)
 
         compare_panel = RoundedPanel(right_column, padding=self._px(18), radius=self._px(10))
-        compare_panel.pack(fill="both", expand=True)
+        right_column.add(compare_panel, minsize=self._px(240), stretch="always")
         self._build_compare_card(compare_panel.content)
 
         self._build_options_bar(body)
@@ -77,6 +92,18 @@ class LayoutMixin:
             padx=0,
             pady=self._px(7),
         )
+        self.cache_link = tk.Label(
+            version_frame,
+            text=tr("缓存"),
+            bg=BACKGROUND,
+            fg=ACCENT,
+            font=(self.cjk_font, 10),
+            cursor="hand2",
+            padx=0,
+            pady=self._px(7),
+        )
+        self.cache_link.pack(side="left", padx=(0, self._px(14)))
+        self.cache_link.bind("<Button-1>", lambda _event: self._manage_cache())
         self.language_link.pack(side="left", padx=(0, self._px(14)))
         self.language_link.bind("<Button-1>", lambda _event: self._switch_language())
         self.github_link.pack(side="left")

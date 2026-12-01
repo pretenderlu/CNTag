@@ -1,0 +1,126 @@
+{
+ "note": "ü written as u / v, and characters read with their other pronunciation.",
+ "album": {
+  "name": "合成专辑",
+  "artist": "合成歌手",
+  "source": "synthetic",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "绿光",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "女人花",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "重来",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "行星",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "旅行的意义",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "掠过",
+    "duration": null,
+    "aliases": []
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "Lu Guang.mp3",
+   "tags": {
+    "title": "Lu Guang",
+    "artist": "He Cheng"
+   },
+   "duration": null,
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "Nu Ren Hua.mp3",
+   "tags": {
+    "title": "Nu Ren Hua",
+    "artist": "He Cheng"
+   },
+   "duration": null,
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "Chong Lai.mp3",
+   "tags": {
+    "title": "Chong Lai",
+    "artist": "He Cheng"
+   },
+   "duration": null,
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "Hang Xing.mp3",
+   "tags": {
+    "title": "Hang Xing",
+    "artist": "He Cheng"
+   },
+   "duration": null,
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "Lv Xing De Yi Yi.mp3",
+   "tags": {
+    "title": "Lv Xing De Yi Yi",
+    "artist": "He Cheng"
+   },
+   "duration": null,
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "Lue Guo.mp3",
+   "tags": {
+    "title": "Lue Guo",
+    "artist": "He Cheng"
+   },
+   "duration": null,
+   "expect": [
+    1,
+    6
+   ]
+  }
+ ]
+}

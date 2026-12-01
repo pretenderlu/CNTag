@@ -1,0 +1,334 @@
+{
+ "note": "A twelfth file that is not on the 11-track album must stay unchecked.",
+ "album": {
+  "name": "叶惠美",
+  "artist": "周杰伦",
+  "source": "MusicBrainz release group ac2b0f62-9139-351c-8639-c5bac2a31a30",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "以父之名",
+    "duration": 342.0,
+    "aliases": [
+     "父の名で",
+     "以父之名 In the Name of the Father",
+     "Yǐ fù zhī míng",
+     "In the Name of Father",
+     "In the Name of the Father"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "懦夫",
+    "duration": 218.0,
+    "aliases": [
+     "臆病者",
+     "懦夫 Coward",
+     "Nuòfū",
+     "Coward"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "晴天",
+    "duration": 269.75,
+    "aliases": [
+     "晴天 Clear Day",
+     "Qíngtiān",
+     "Sunny Day",
+     "Clear Day"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "三年二班",
+    "duration": 280.39,
+    "aliases": [
+     "三年二組",
+     "三年二班 Year 3 Class 2",
+     "Class 3-2",
+     "Year 3 Class 2",
+     "Sān nián èr bān"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "东风破",
+    "duration": 315.41,
+    "aliases": [
+     "東風破",
+     "東風吹かば",
+     "東風破 Broken Wing",
+     "Broken Wing",
+     "Dong-Feng-Po",
+     "Dōng fēng pò"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "你听得到",
+    "duration": 230.48,
+    "aliases": [
+     "妳聽得到",
+     "君には聞こえる",
+     "妳聽得到 You Can Hear",
+     "You Hear Me",
+     "You Can Hear",
+     "Nǐ tīng de dào"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "同一种调调",
+    "duration": 231.0,
+    "aliases": [
+     "同一種調調",
+     "同じような調子",
+     "同一種調調 Same Kind of Tune",
+     "Same Tone",
+     "Same Kind of Tune",
+     "Tóng yī zhǒng diào diào"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "她的睫毛",
+    "duration": 232.89,
+    "aliases": [
+     "彼女のまつ毛",
+     "她的睫毛 Her Eyelashes",
+     "Tā de jiémáo",
+     "Her Eyelashes"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "爱情悬崖",
+    "duration": 262.21,
+    "aliases": [
+     "愛の断崖",
+     "愛情懸崖",
+     "愛情懸崖 Love's Cliff",
+     "Cliff",
+     "Love's Cliff",
+     "Àiqíng xuányá"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "梯田",
+    "duration": 213.35,
+    "aliases": [
+     "棚田",
+     "梯田 Terraced Fields",
+     "Tī tián",
+     "Terrace Field",
+     "Terraced Fields"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 11,
+    "name": "双刀",
+    "duration": 291.41,
+    "aliases": [
+     "雙刀",
+     "二刀流",
+     "雙刀 Double Knives",
+     "Shuāng dāo",
+     "Double Blade",
+     "Double Knives"
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "01 - Yi Fu Zhi Ming.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Yi Fu Zhi Ming",
+    "tracknumber": "1"
+   },
+   "duration": 341.2,
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "02 - Nuo Fu.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Nuo Fu",
+    "tracknumber": "2"
+   },
+   "duration": 217.5,
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "03 - Qing Tian.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Qing Tian",
+    "tracknumber": "3"
+   },
+   "duration": 269.55,
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "04 - San Nian Er Ban.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "San Nian Er Ban",
+    "tracknumber": "4"
+   },
+   "duration": 280.49,
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "05 - Dong Feng Po.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Dong Feng Po",
+    "tracknumber": "5"
+   },
+   "duration": 315.81,
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "06 - Ni Ting De Dao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ni Ting De Dao",
+    "tracknumber": "6"
+   },
+   "duration": 231.18,
+   "expect": [
+    1,
+    6
+   ]
+  },
+  {
+   "name": "07 - Tong Yi Zhong Tiao Diao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Tong Yi Zhong Tiao Diao",
+    "tracknumber": "7"
+   },
+   "duration": 230.3,
+   "expect": [
+    1,
+    7
+   ]
+  },
+  {
+   "name": "08 - Ta De Jie Mao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ta De Jie Mao",
+    "tracknumber": "8"
+   },
+   "duration": 232.49,
+   "expect": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "09 - Ai Qing Xuan Ya.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ai Qing Xuan Ya",
+    "tracknumber": "9"
+   },
+   "duration": 262.11,
+   "expect": [
+    1,
+    9
+   ]
+  },
+  {
+   "name": "10 - Ti Tian.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ti Tian",
+    "tracknumber": "10"
+   },
+   "duration": 213.55,
+   "expect": [
+    1,
+    10
+   ]
+  },
+  {
+   "name": "11 - Shuang Dao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Shuang Dao",
+    "tracknumber": "11"
+   },
+   "duration": 291.91,
+   "expect": [
+    1,
+    11
+   ]
+  },
+  {
+   "name": "12 - Bonus Demo.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Bonus Demo",
+    "tracknumber": "12"
+   },
+   "duration": 200.0,
+   "expect": null
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 
 Resolves transliterated / English-tagged artist+album names into their
 canonical Chinese names by consulting external knowledge bases. Used as
-Stage 0 of the matching pipeline so that downstream iTunes/NetEase
+Stage 0 of the matching pipeline so that downstream iTunes
 searches can hit the canonical CJK entries directly.
 
 Sources (in priority order):
@@ -24,20 +24,16 @@ each remote endpoint once.
 from __future__ import annotations
 
 import re
+import threading
 import time
 import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import http_session
+from .http import cancellable_sleep, http_session, note_failure
+from .textutil import has_cjk
 
 # ---------- shared helpers ---------- #
-
-CJK_RE = re.compile(r"[一-鿿㐀-䶿豈-﫿]")
-
-
-def has_cjk(s: str) -> bool:
-    return bool(s and CJK_RE.search(s))
 
 
 def _norm(s: str) -> str:
@@ -53,38 +49,60 @@ MB_HEADERS = {
 }
 MB_MIN_INTERVAL = 1.05  # MusicBrainz allows ~1 req/sec; pad slightly
 
+_mb_lock = threading.Lock()
 _mb_last_request = 0.0
 
 
-def _mb_throttle() -> None:
+def _mb_throttle(cancel: threading.Event | None = None) -> bool:
+    """Enforce MusicBrainz ~1 req/sec limit. Returns True if canceled."""
     global _mb_last_request
-    elapsed = time.time() - _mb_last_request
-    if elapsed < MB_MIN_INTERVAL:
-        time.sleep(MB_MIN_INTERVAL - elapsed)
-    _mb_last_request = time.time()
+    with _mb_lock:
+        elapsed = time.time() - _mb_last_request
+        wait = MB_MIN_INTERVAL - elapsed
+        if wait > 0:
+            if cancellable_sleep(wait, cancel):
+                return True
+        elif cancel is not None and cancel.is_set():
+            return True
+        _mb_last_request = time.time()
+    return False
 
 
-def _mb_get(path: str, params: dict) -> dict | None:
-    """GET an MB endpoint. Returns parsed JSON on 200, None on error.
-    Retries once on transient SSL/connection errors (MB is intermittently
-    flaky from some networks)."""
-    _mb_throttle()
+def _mb_get(path: str, params: dict, cancel: threading.Event | None = None) -> dict | None:
+    """GET an MB endpoint. Returns parsed JSON on 200, None on error/cancel.
+
+    MusicBrainz answers 503 ("server busy") to a good share of perfectly
+    polite requests, usually within a fraction of a second, so those are
+    retried up to three times with a growing pause. SSL/connection errors
+    get one retry: when the network is down, waiting longer only stalls the scan."""
+    if _mb_throttle(cancel):
+        return None
     p = dict(params)
     p["fmt"] = "json"
-    for attempt in range(2):
+    connection_errors = 0
+    for attempt in range(4):
+        if cancel is not None and cancel.is_set():
+            return None
         try:
             r = http_session().get(f"{MB_BASE}/{path}", params=p, headers=MB_HEADERS, timeout=15)
             if r.status_code == 503:
-                # MB rate-limit; back off and retry once
-                time.sleep(2.0)
+                if cancellable_sleep(1.5 * (attempt + 1), cancel):
+                    return None
                 continue
             if r.status_code != 200:
+                if r.status_code not in (400, 404):   # those are answers: no such entity
+                    note_failure()
                 return None
             return r.json()
         except (requests.exceptions.SSLError, requests.exceptions.ConnectionError):
-            time.sleep(1.0 + attempt)
+            connection_errors += 1
+            if connection_errors > 1:
+                break
+            if cancellable_sleep(1.0, cancel):
+                return None
         except (requests.RequestException, ValueError):
             break
+    note_failure()  # busy or unreachable: nothing was learned
     return None
 
 
@@ -113,7 +131,7 @@ def _pick_zh_name(aliases: list[dict], primary_name: str = "") -> str | None:
     return candidates[0][1]
 
 
-def _mb_find_artist(name: str) -> dict | None:
+def _mb_find_artist(name: str, cancel: threading.Event | None = None) -> dict | None:
     """Return the most likely MB artist record for `name`. The record
     includes aliases; cn_name is computed and stored."""
     cache_key = _norm(name)
@@ -125,7 +143,7 @@ def _mb_find_artist(name: str) -> dict | None:
     # together but rely on default-field tokenized matching (the explicit
     # `artist:"…"` form is too strict and returns 0 hits for some names).
     safe = name.replace('"', '').replace("\\", "")
-    data = _mb_get("artist", {"query": f'"{safe}" OR {safe}', "limit": 8})
+    data = _mb_get("artist", {"query": f'"{safe}" OR {safe}', "limit": 8}, cancel=cancel)
     if not data:
         return None
     artists = data.get("artists") or []
@@ -133,8 +151,8 @@ def _mb_find_artist(name: str) -> dict | None:
         _cache.set("mb_artist", cache_key, {})
         return None
 
-    # Score: prefer artists with Chinese aliases (or Chinese primary name),
-    # then MB's own search score, then country=CN/HK/TW/SG.
+    # Score: require a reasonable MB search score before CJK/country tie-breakers
+    # can promote a candidate, preventing weak unrelated hits from winning.
     def cjk_alias_score(a):
         if has_cjk(a.get("name") or ""):
             return 1
@@ -146,14 +164,25 @@ def _mb_find_artist(name: str) -> dict | None:
     def country_score(a):
         return 1 if (a.get("country") or "") in ("CN", "HK", "TW", "SG", "MO") else 0
 
+    def score_bucket(a):
+        s = int(a.get("score") or 0)
+        if s >= 80:
+            return 2
+        if s >= 60:
+            return 1
+        return 0
+
     artists.sort(
-        key=lambda a: (cjk_alias_score(a), country_score(a), a.get("score", 0)),
+        key=lambda a: (score_bucket(a), cjk_alias_score(a), country_score(a), int(a.get("score") or 0)),
         reverse=True,
     )
 
     best = artists[0]
+    if int(best.get("score") or 0) < 50:
+        _cache.set("mb_artist", cache_key, {})
+        return None
     # The search-result aliases are sometimes incomplete — fetch full detail.
-    detail = _mb_get(f"artist/{best['id']}", {"inc": "aliases"})
+    detail = _mb_get(f"artist/{best['id']}", {"inc": "aliases"}, cancel=cancel)
     if detail:
         best["aliases"] = detail.get("aliases") or best.get("aliases") or []
 
@@ -171,7 +200,7 @@ def _mb_find_artist(name: str) -> dict | None:
     return record
 
 
-def _mb_artist_albums(artist_id: str) -> list[dict]:
+def _mb_artist_albums(artist_id: str, cancel: threading.Event | None = None) -> list[dict]:
     """Fetch all release-groups (type=album) for an MB artist, with their
     aliases. Returned shape: list of
         {id, name, cn_name, aliases, year, primary_type}
@@ -183,8 +212,11 @@ def _mb_artist_albums(artist_id: str) -> list[dict]:
 
     rgs: list[dict] = []
     offset = 0
+    complete = True
     # Pull up to 400 release-groups for prolific artists
     while True:
+        if cancel is not None and cancel.is_set():
+            return []
         data = _mb_get(
             "release-group",
             {
@@ -194,14 +226,21 @@ def _mb_artist_albums(artist_id: str) -> list[dict]:
                 "limit": 100,
                 "offset": offset,
             },
+            cancel=cancel,
         )
-        if not data:
+        if data is None:
+            # The request failed (503, timeout): use what we have for now, but
+            # don't remember a partial or empty discography for 30 days.
+            complete = False
             break
         chunk = data.get("release-groups") or []
         rgs.extend(chunk)
         if len(chunk) < 100 or len(rgs) >= 400:
             break
         offset += 100
+
+    if cancel is not None and cancel.is_set():
+        return []
 
     out: list[dict] = []
     for rg in rgs:
@@ -217,7 +256,8 @@ def _mb_artist_albums(artist_id: str) -> list[dict]:
                 "primary_type": rg.get("primary-type"),
             }
         )
-    _cache.set("mb_albums", cache_key, out)
+    if complete:
+        _cache.set("mb_albums", cache_key, out)
     return out
 
 
@@ -229,25 +269,31 @@ WD_HEADERS = {
     "User-Agent": f"CNTag/{__version__} ( https://github.com/pretenderlu/CNTag )",
     "Accept": "application/json",
 }
+_QID_RE = re.compile(r"^Q\d+$")
 
 
-def _wd_get(params: dict) -> dict | None:
+def _wd_get(params: dict, cancel: threading.Event | None = None) -> dict | None:
     p = dict(params)
     p["format"] = "json"
     for attempt in range(2):
+        if cancel is not None and cancel.is_set():
+            return None
         try:
             r = http_session().get(WD_API, params=p, headers=WD_HEADERS, timeout=15)
             if r.status_code != 200:
+                note_failure()
                 return None
             return r.json()
         except (requests.exceptions.SSLError, requests.exceptions.ConnectionError):
-            time.sleep(1.0 + attempt)
+            if cancellable_sleep(1.0 + attempt, cancel):
+                return None
         except (requests.RequestException, ValueError):
-            return None
+            break
+    note_failure()
     return None
 
 
-def _wd_find_artist(name: str) -> dict | None:
+def _wd_find_artist(name: str, cancel: threading.Event | None = None) -> dict | None:
     """Search Wikidata for an artist matching `name`, return the entry
     with Chinese label/aliases if any."""
     cache_key = _norm(name)
@@ -261,7 +307,7 @@ def _wd_find_artist(name: str) -> dict | None:
         "language": "en",
         "type": "item",
         "limit": 5,
-    })
+    }, cancel=cancel)
     if not search:
         return None
     hits = search.get("search") or []
@@ -278,7 +324,7 @@ def _wd_find_artist(name: str) -> dict | None:
         "props": "labels|aliases|claims|sitelinks",
         "languages": "zh|zh-hans|zh-hant|zh-cn|zh-tw|zh-hk|en",
         "sitefilter": "zhwiki|enwiki",
-    })
+    }, cancel=cancel)
     if not detail:
         return None
     entities = detail.get("entities") or {}
@@ -347,17 +393,24 @@ def _wd_find_artist(name: str) -> dict | None:
     return record
 
 
-def _wd_artist_albums(qid: str) -> list[dict]:
+def _wd_artist_albums(qid: str, cancel: threading.Event | None = None) -> list[dict]:
     """SPARQL: get all studio albums where the artist is performer (P175)."""
+    if not _QID_RE.match(qid or ""):
+        return []
     cached = _cache.get("wd_albums", qid)
     if cached is not None:
         return cached
+    if cancel is not None and cancel.is_set():
+        return []
 
     query = f"""
     SELECT ?album ?albumLabel ?albumLabelZh ?p1448 ?date WHERE {{
       ?album wdt:P175 wd:{qid}.
       ?album wdt:P31/wdt:P279* wd:Q482994.
-      OPTIONAL {{ ?album rdfs:label ?albumLabelZh. FILTER(LANG(?albumLabelZh) = "zh") }}
+      OPTIONAL {{
+        ?album rdfs:label ?albumLabelZh.
+        FILTER(LANG(?albumLabelZh) IN ("zh", "zh-hans", "zh-cn", "zh-hant", "zh-tw", "zh-hk"))
+      }}
       OPTIONAL {{ ?album wdt:P1448 ?p1448. }}
       OPTIONAL {{ ?album wdt:P577 ?date. }}
       SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en". }}
@@ -372,77 +425,89 @@ def _wd_artist_albums(qid: str) -> list[dict]:
             timeout=20,
         )
         if r.status_code != 200:
-            _cache.set("wd_albums", qid, [])
+            note_failure()
             return []
         data = r.json()
     except (requests.RequestException, ValueError):
+        note_failure()
         return []
 
     out: list[dict] = []
     bindings = (data.get("results") or {}).get("bindings") or []
-    seen = set()
+    by_id: dict[str, dict] = {}
     for b in bindings:
         album_uri = (b.get("album") or {}).get("value") or ""
         album_id = album_uri.rsplit("/", 1)[-1]
-        if not album_id or album_id in seen:
+        if not album_id:
             continue
-        seen.add(album_id)
         en = (b.get("albumLabel") or {}).get("value") or ""
         zh = (b.get("albumLabelZh") or {}).get("value") or ""
         official = (b.get("p1448") or {}).get("value") or ""
         date = (b.get("date") or {}).get("value") or ""
         cn = zh if has_cjk(zh) else (official if has_cjk(official) else None)
         aliases = [x for x in (zh, official) if x and x != en]
-        out.append({
-            "id": album_id,
-            "name": en or zh or official,
-            "cn_name": cn,
-            "aliases": aliases,
-            "year": (date or "")[:4] or None,
-            "primary_type": "Album",
-        })
+        existing = by_id.get(album_id)
+        if existing is None:
+            item = {
+                "id": album_id,
+                "name": en or zh or official,
+                "cn_name": cn,
+                "aliases": aliases,
+                "year": (date or "")[:4] or None,
+                "primary_type": "Album",
+            }
+            by_id[album_id] = item
+            out.append(item)
+        else:
+            if not existing["cn_name"] and cn:
+                existing["cn_name"] = cn
+            for al in aliases:
+                if al not in existing["aliases"]:
+                    existing["aliases"].append(al)
     _cache.set("wd_albums", qid, out)
     return out
 
 
 # ---------- public API ---------- #
 
-def find_artist(name: str) -> dict | None:
+def find_artist(name: str, cancel: threading.Event | None = None) -> dict | None:
     """Best-effort single-record resolution. MB primary, WD fallback when
     MB lacks a Chinese name. Use find_artist_candidates() instead when you
     want to try matching against discographies from both sources."""
     name = (name or "").strip()
-    if not name:
+    if not name or (cancel is not None and cancel.is_set()):
         return None
-    mb = _mb_find_artist(name)
+    mb = _mb_find_artist(name, cancel=cancel)
     if mb and mb.get("cn_name"):
         return mb
-    wd = _wd_find_artist(name)
+    wd = _wd_find_artist(name, cancel=cancel)
     if wd and wd.get("cn_name"):
         return wd
     return mb or wd
 
 
-def find_artist_candidates(name: str) -> list[dict]:
+def find_artist_candidates(name: str, cancel: threading.Event | None = None) -> list[dict]:
     """Return all source-records (MB and/or WD) that resolved the artist
     to a Chinese name. Caller can then try matching the album against
     each source's discography and pick the best across both. Order:
     MB first (more reliable for Asian pop), WD second (broader English
     aliases)."""
     name = (name or "").strip()
-    if not name:
+    if not name or (cancel is not None and cancel.is_set()):
         return []
     out = []
-    mb = _mb_find_artist(name)
+    mb = _mb_find_artist(name, cancel=cancel)
     if mb and mb.get("cn_name"):
         out.append(mb)
-    wd = _wd_find_artist(name)
+    if cancel is not None and cancel.is_set():
+        return out
+    wd = _wd_find_artist(name, cancel=cancel)
     if wd and wd.get("cn_name"):
         out.append(wd)
     return out
 
 
-def artist_albums(artist: dict) -> list[dict]:
+def artist_albums(artist: dict, cancel: threading.Event | None = None) -> list[dict]:
     """List all known albums for an artist record returned by find_artist().
     Each album is::
 
@@ -452,7 +517,7 @@ def artist_albums(artist: dict) -> list[dict]:
     if not artist or not artist.get("id"):
         return []
     if artist["source"] == "mb":
-        return _mb_artist_albums(artist["id"])
+        return _mb_artist_albums(artist["id"], cancel=cancel)
     if artist["source"] == "wd":
-        return _wd_artist_albums(artist["id"])
+        return _wd_artist_albums(artist["id"], cancel=cancel)
     return []

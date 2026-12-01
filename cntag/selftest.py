@@ -37,10 +37,20 @@ def _check_zhconv() -> None:
 
 
 def _check_pypinyin() -> None:
-    from .textutil import name_match_score, to_pinyin
+    from .romanization import lookup_artist_alias
+    from .textutil import looks_like_pinyin, name_match_score, to_pinyin
 
     _expect(to_pinyin("七里香") == "qilixiang", "pinyin conversion gave a wrong result")
+    # These read pypinyin's character table directly (every reading of a
+    # character, and the set of valid syllables), not just its phrase lookup.
+    _expect(name_match_score("Chong Lai", "重来") == 1.0, "polyphonic matching gave a wrong result")
+    _expect(name_match_score("Lu Guang", "绿光") == 1.0, "ü matching gave a wrong result")
+    _expect(looks_like_pinyin("Dao Xiang") and not looks_like_pinyin("Sunny Day"),
+            "pinyin syllable table is missing or wrong")
     _expect(name_match_score("Qi Li Xiang", "七里香") == 1.0, "pinyin name matching gave a wrong result")
+    _expect(name_match_score("Chou Chieh-lun", "周杰伦") >= 0.9, "Wade-Giles matching gave a wrong result")
+    _expect(name_match_score("Hoi Fut Tin Hung", "海阔天空") >= 0.95, "Cantonese matching gave a wrong result")
+    _expect(lookup_artist_alias("Eason Chan") == "陈奕迅", "offline artist alias lookup failed")
 
 
 def _check_tls() -> None:
@@ -105,7 +115,7 @@ def _check_pipeline() -> None:
                      "no": 2, "cd": 1, "aliases": []}],
         )
         rows = build_rows(group, tagged, candidate, 0.95, ScanOptions())
-        _expect(len(rows) == 1 and rows[0]["new_title"] == "七里香" and rows[0]["apply"], "file was not matched to its track")
+        _expect(len(rows) == 1 and rows[0]["new_title"] == "七里香" and rows[0].apply, "file was not matched to its track")
 
         report = apply_rows(rows, rename=True, history_dir=Path(folder) / "history")
         renamed = album / "02 - 七里香.wav"

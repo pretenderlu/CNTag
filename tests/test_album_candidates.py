@@ -18,7 +18,7 @@ def track(**kwargs):
 
 
 class AlbumCandidateTests(unittest.TestCase):
-    @patch("cntag.scanner.read_tags")
+    @patch("cntag.scanner.read_audio")
     @patch("cntag.scanner.album_detail")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_confirmable_album_candidate_does_not_require_chinese_album_or_artist(
@@ -57,7 +57,7 @@ class AlbumCandidateTests(unittest.TestCase):
         self.assertEqual(chosen.artist, "Gareth.T")
         self.assertEqual([t["name"] for t in chosen.tracks], ["下一句", "紧急联络人"])
 
-    @patch("cntag.scanner.read_tags")
+    @patch("cntag.scanner.read_audio")
     @patch("cntag.resolve.album_detail")
     @patch("cntag.resolve._itunes_lookup_artist_albums")
     @patch("cntag.resolve._itunes_artist_song_album_candidates")
@@ -102,7 +102,7 @@ class AlbumCandidateTests(unittest.TestCase):
         self.assertEqual(candidate.name, "玻璃 - Single")
         self.assertEqual([t["name"] for t in candidate.tracks], ["玻璃"])
 
-    @patch("cntag.scanner.read_tags")
+    @patch("cntag.scanner.read_audio")
     @patch("cntag.resolve.album_detail")
     @patch("cntag.resolve._itunes_lookup_artist_albums")
     @patch("cntag.resolve._itunes_artist_song_album_candidates")
@@ -137,7 +137,7 @@ class AlbumCandidateTests(unittest.TestCase):
         self.assertEqual(candidate.album_id, "6769327003")
         self.assertEqual([t["name"] for t in candidate.tracks], ["玻璃"])
 
-    @patch("cntag.scanner.read_tags")
+    @patch("cntag.scanner.read_audio")
     @patch("cntag.resolve._itunes_artist_song_album_candidates")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_artist_catalog_candidates_are_ranked_and_limited_by_local_names(

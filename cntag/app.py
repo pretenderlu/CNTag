@@ -10,7 +10,7 @@ import threading
 import tkinter as tk
 from tkinter import messagebox
 
-from . import i18n
+from . import cache, http, i18n
 from .i18n import tr
 from .settings import load_settings
 from .ui.apply import ApplyMixin
@@ -21,15 +21,32 @@ from .ui.keyboard import KeyboardMixin
 from .ui.layout import LayoutMixin
 from .ui.library import LibraryMixin
 from .ui.options import OptionsMixin
+from .ui.session import SessionMixin
 from .ui.theme import ThemeMixin
 from .ui.updates import UpdateMixin
 from .windowing import apply_native_window_style, configure_native_window
+from .workspace import Workspace
+
+
+def _workspace_state(name: str) -> property:
+    """An attribute of the app that lives on its Workspace."""
+    return property(lambda self: getattr(self.workspace, name),
+                    lambda self, value: setattr(self.workspace, name, value))
 
 
 class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
                CandidatesMixin, CompareMixin, ApplyMixin, KeyboardMixin,
-               UpdateMixin):
+               SessionMixin, UpdateMixin):
+    # The result list and its state belong to the Workspace (no Tk in there);
+    # the mixins read and write them through the app as before.
+    library_path = _workspace_state("library_path")
+    albums = _workspace_state("albums")
+    selected_index = _workspace_state("selected_index")
+    scanning = _workspace_state("scanning")
+    applying = _workspace_state("applying")
+
     def __init__(self):
+        self.workspace = Workspace()
         self.ui_font = "SF Pro Text" if sys.platform == "darwin" else "Segoe UI"
         self.ui_semibold = "SF Pro Display" if sys.platform == "darwin" else "Segoe UI Semibold"
         self.cjk_font = "PingFang SC" if sys.platform == "darwin" else "Microsoft YaHei UI"
@@ -66,12 +83,9 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         self._ui_queue: queue.SimpleQueue = queue.SimpleQueue()
         self.library_var = tk.StringVar(value=tr("尚未选择音乐库文件夹"))
         self.status_var = tk.StringVar(value=tr("就绪"))
-        self.library_path = ""
-        self.albums: list = []
-        self.selected_index = None
         self.scan_cancel = None
-        self.scanning = False
-        self.applying = False
+        self._session_dirty = False
+        self._session_saving = False
         self._configure_styles()
         # iconbitmap must precede iconphoto on Windows: setting iconphoto first
         # and iconbitmap afterwards leaves the title-bar small icon blank.
@@ -86,9 +100,19 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         self._build_ui()
         self._bind_shortcuts()
         self.root.protocol("WM_DELETE_WINDOW", self._close)
-        self.root.after(50, self._drain_ui_queue)
-        self.root.after(300, self._check_for_updates)
+        self._drain_after_id = self.root.after(50, self._drain_ui_queue)
+        self._update_after_id = self.root.after(300, self._check_for_updates)
+        self._init_session()
+        http.pacing_listener = self._on_request_pacing
+        # Drop cache entries nothing will read again (once a day, off the UI thread).
+        self._run_async(cache.purge_if_due, lambda _removed: None, lambda _exc: None)
+        self.root.bind("<Destroy>", self._on_root_destroy)
         self._reveal()
+
+    def _on_request_pacing(self, service: str, seconds: float) -> None:
+        """Called from a worker thread when a request waits for a rate limit."""
+        self._post(lambda: self.status_var.set(
+            tr("{0} 的请求额度已用完，等待 {1:.0f} 秒后继续…", service, seconds)))
 
     def _reveal(self) -> None:
         self.root.update()
@@ -153,6 +177,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         self._ui_queue.put(callback)
 
     def _drain_ui_queue(self) -> None:
+        self._drain_after_id = None
         try:
             while True:
                 callback = self._ui_queue.get_nowait()
@@ -165,9 +190,24 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         except queue.Empty:
             pass
         try:
-            self.root.after(30, self._drain_ui_queue)
+            if self.root.winfo_exists():
+                self._drain_after_id = self.root.after(30, self._drain_ui_queue)
         except tk.TclError:
             pass
+
+    def _cancel_timers(self) -> None:
+        for attr in ("_drain_after_id", "_update_after_id", "_autosave_after_id"):
+            after_id = getattr(self, attr, None)
+            if after_id:
+                try:
+                    self.root.after_cancel(after_id)
+                except tk.TclError:
+                    pass
+                setattr(self, attr, None)
+
+    def _on_root_destroy(self, event) -> None:
+        if event.widget is self.root:
+            self._cancel_timers()
 
     def _close(self) -> None:
         if self.scanning or self.applying:
@@ -177,15 +217,38 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
                 return
             if self.scan_cancel is not None:
                 self.scan_cancel.set()
+        self._cancel_timers()
         self._close_update_dialog()
         self._save_settings()
+        self._save_session_now()
         self.root.destroy()
+
+    def _manage_cache(self) -> None:
+        if self.scanning or self.applying:
+            messagebox.showwarning(
+                tr("缓存管理"), tr("请等待当前操作完成后再管理缓存。"), parent=self.root
+            )
+            return
+        info = cache.stats()
+        total = info.get("total", 0)
+        if not total:
+            messagebox.showinfo(tr("缓存管理"), tr("当前没有缓存记录。"), parent=self.root)
+            return
+        kb = info.get("bytes", 0) / 1024.0
+        if not messagebox.askyesno(
+            tr("缓存管理"),
+            tr("当前共有 {0} 条缓存记录（约 {1:.1f} KB）。\n\n是否清空全部缓存？", total, kb),
+            parent=self.root,
+        ):
+            return
+        cleared = cache.clear()
+        self.status_var.set(tr("已清空 {0} 条缓存记录。", cleared))
 
     def _switch_language(self) -> None:
         target = "en" if i18n.language() == "zh" else "zh"
         if self.updating or self.scanning or self.applying:
             messagebox.showwarning(
-                tr("无法切换语言"), tr("请等待更新完成后再切换语言。"), parent=self.root
+                tr("无法切换语言"), tr("请等待当前操作完成后再切换语言。"), parent=self.root
             )
             return
         # 提示用目标语言书写，方便看不懂当前界面语言的用户确认。
@@ -194,6 +257,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
             return
         self.language_setting = target
         self._save_settings()
+        self._save_session_now()
         self._restart()
 
     def _restart(self) -> None:
@@ -211,7 +275,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
 
     def _save_settings(self) -> None:
         settings = {
-            "language": getattr(self, "language_setting", "auto"),
+            "language": self.language_setting,
         }
         try:
             settings.update(self._persistable_options())
@@ -220,8 +284,21 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         try:
             path = _settings_path()
             path.parent.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix(".tmp")
-            temporary.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
-            os.replace(temporary, path)
+            payload = json.dumps(settings, ensure_ascii=False, indent=2)
+            temporary = path.with_name(f"{path.stem}.{os.getpid()}.tmp")
+            try:
+                temporary.write_text(payload, encoding="utf-8")
+                for delay in (0.02, 0.05, 0.1, 0.2, None):
+                    try:
+                        os.replace(temporary, path)
+                        break
+                    except PermissionError:
+                        if delay is None:
+                            path.write_text(payload, encoding="utf-8")
+                            break
+                        import time
+                        time.sleep(delay)
+            finally:
+                temporary.unlink(missing_ok=True)
         except OSError:
             pass

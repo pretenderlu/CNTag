@@ -1,0 +1,108 @@
+{
+ "note": "As above without lengths: which disc a number belongs to is a guess, so nothing is auto-checked.",
+ "album": {
+  "name": "合成专辑",
+  "artist": "合成歌手",
+  "source": "synthetic",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "甲",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "乙",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "丙",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 1,
+    "name": "丁",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 2,
+    "name": "戊",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 3,
+    "name": "己",
+    "duration": null,
+    "aliases": []
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "cd1_01.flac",
+   "tags": {
+    "title": "Track 01",
+    "tracknumber": "1"
+   },
+   "duration": null,
+   "expect": null
+  },
+  {
+   "name": "cd1_02.flac",
+   "tags": {
+    "title": "Track 02",
+    "tracknumber": "2"
+   },
+   "duration": null,
+   "expect": null
+  },
+  {
+   "name": "cd1_03.flac",
+   "tags": {
+    "title": "Track 03",
+    "tracknumber": "3"
+   },
+   "duration": null,
+   "expect": null
+  },
+  {
+   "name": "cd2_01.flac",
+   "tags": {
+    "title": "Track 01",
+    "tracknumber": "1"
+   },
+   "duration": null,
+   "expect": null
+  },
+  {
+   "name": "cd2_02.flac",
+   "tags": {
+    "title": "Track 02",
+    "tracknumber": "2"
+   },
+   "duration": null,
+   "expect": null
+  },
+  {
+   "name": "cd2_03.flac",
+   "tags": {
+    "title": "Track 03",
+    "tracknumber": "3"
+   },
+   "duration": null,
+   "expect": null
+  }
+ ]
+}

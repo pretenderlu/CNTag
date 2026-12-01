@@ -2,7 +2,7 @@ import _isolate  # noqa: F401
 import unittest
 from unittest.mock import patch
 
-from cntag import catalog_itunes
+from cntag import cache, catalog_itunes
 from cntag.models import ScanOptions
 
 
@@ -22,6 +22,9 @@ def patched_get(get_mock, fake_get):
 
 
 class ITunesStorefrontTests(unittest.TestCase):
+    def setUp(self):
+        cache.clear()
+        catalog_itunes._reset_rate_limit()
     def test_artist_name_match_rejects_partial_artist_names(self):
         self.assertTrue(catalog_itunes._itunes_artist_name_matches("Gareth.T", "Gareth.T"))
         self.assertFalse(catalog_itunes._itunes_artist_name_matches("Gareth.T", "Gareth"))
@@ -189,6 +192,101 @@ class ITunesStorefrontTests(unittest.TestCase):
         candidates = catalog_itunes._itunes_artist_song_album_candidates("Gareth.T", ScanOptions(country="us"))
 
         self.assertEqual([album["id"] for album, _tracks in candidates], ["20", "10"])
+
+    @patch("cntag.catalog_itunes.http_session")
+    def test_itunes_results_are_cached_and_clearable(self, session):
+        session.return_value.get.return_value = FakeResponse([
+            {"wrapperType": "collection", "collectionId": 55, "collectionName": "范特西"},
+        ])
+        opts = ScanOptions(country="tw", limit=5)
+        first = catalog_itunes.itunes_search_albums("周杰伦 范特西", opts)
+        calls_after_first = session.return_value.get.call_count
+        second = catalog_itunes.itunes_search_albums("周杰伦 范特西", opts)
+        self.assertEqual(session.return_value.get.call_count, calls_after_first)
+        self.assertEqual([a["collectionId"] for a in first], [55])
+        self.assertEqual([a["collectionId"] for a in second], [55])
+
+        self.assertGreater(cache.stats()["total"], 0)
+        cache.clear()
+        self.assertEqual(cache.stats()["total"], 0)
+        catalog_itunes.itunes_search_albums("周杰伦 范特西", opts)
+        self.assertGreater(session.return_value.get.call_count, calls_after_first)
+
+    @patch("cntag.catalog_itunes.cancellable_sleep", return_value=False)
+    @patch("cntag.catalog_itunes.http_session")
+    def test_itunes_retries_rate_limit_and_normalizes_genre_and_albumartist(self, session, _sleep):
+        class RateLimited:
+            status_code = 429
+
+            def raise_for_status(self):
+                raise AssertionError("should retry before raise_for_status")
+
+        payload = FakeResponse([
+            {"wrapperType": "collection", "collectionId": 88, "collectionName": "葉惠美",
+             "artistName": "周杰倫", "trackCount": 1, "primaryGenreName": "華語流行樂"},
+            {"wrapperType": "track", "trackId": 89, "trackName": "晴天",
+             "artistName": "周杰倫", "collectionArtistName": "周杰倫",
+             "collectionId": 88, "collectionName": "葉惠美",
+             "primaryGenreName": "華語流行樂", "trackNumber": 3, "discNumber": 1},
+        ])
+        session.return_value.get.side_effect = [RateLimited(), payload]
+
+        album, tracks = catalog_itunes.itunes_album_detail("88", ScanOptions(country="tw"))
+        self.assertEqual(album["name"], "叶惠美")
+        self.assertEqual(tracks[0]["genre"], "华语流行乐")
+        self.assertEqual(tracks[0]["album_artist_name"], "周杰伦")
+
+    @patch("cntag.catalog_itunes.http_session")
+    def test_cancel_prevents_http_calls(self, session):
+        import threading
+        cancel = threading.Event()
+        cancel.set()
+        self.assertEqual(
+            catalog_itunes.itunes_search_albums("周杰伦", ScanOptions(), cancel=cancel),
+            [],
+        )
+        session.return_value.get.assert_not_called()
+
+    @patch("cntag.catalog_itunes.cancellable_sleep", return_value=False)
+    @patch("cntag.catalog_itunes.http_session")
+    def test_rate_limit_trips_cooldown_for_extra_storefronts(self, session, _sleep):
+        class Forbidden:
+            status_code = 403
+
+            def raise_for_status(self):
+                raise AssertionError("should circuit-break on 403")
+
+        session.return_value.get.return_value = Forbidden()
+        res = catalog_itunes._itunes_get_results(
+            catalog_itunes.ITUNES_SEARCH_URL, {"term": "x", "country": "tw"},
+        )
+        self.assertIsNone(res)
+        self.assertTrue(catalog_itunes._is_rate_limited())
+        calls_before = session.return_value.get.call_count
+        # Cooldown-respecting extra probes immediately short-circuit with 0 HTTP calls.
+        extra = catalog_itunes._itunes_get_results(
+            catalog_itunes.ITUNES_SEARCH_URL, {"term": "y", "country": "jp"},
+            respect_cooldown=True,
+        )
+        self.assertIsNone(extra)
+        self.assertEqual(session.return_value.get.call_count, calls_before)
+
+    @patch("cntag.catalog_itunes.http_session")
+    def test_artist_song_candidates_stop_early_when_primary_storefront_is_rich(self, session):
+        rich = [
+            {"wrapperType": "track", "trackId": i, "trackName": f"歌{i}",
+             "artistName": "周杰伦", "collectionId": 100 + i,
+             "collectionName": f"专辑{i}", "trackCount": 10}
+            for i in range(1, 10)
+        ]
+        session.return_value.get.side_effect = lambda url, params=None, **kw: (
+            FakeResponse(rich) if params.get("country") == "tw" else FakeResponse([])
+        )
+        cands = catalog_itunes._itunes_artist_song_album_candidates("周杰伦", ScanOptions(country="tw"))
+        self.assertEqual(len(cands), 9)
+        queried_countries = {c.kwargs["params"]["country"] for c in session.return_value.get.mock_calls}
+        self.assertNotIn("jp", queried_countries)
+        self.assertNotIn("hk", queried_countries)
 
 
 if __name__ == "__main__":

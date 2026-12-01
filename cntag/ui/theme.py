@@ -23,11 +23,11 @@ class ThemeMixin:
         style.theme_use("clam")
         style.configure("TFrame", background=BACKGROUND)
         style.configure("Card.TFrame", background=CARD)
-        style.configure("TLabel", background=BACKGROUND, foreground=INK, font=(self.ui_font, 11))
-        style.configure("Card.TLabel", background=CARD, foreground=INK, font=(self.ui_font, 11))
-        style.configure("Muted.Card.TLabel", background=CARD, foreground=MUTED, font=(self.ui_font, 10))
-        style.configure("Title.Card.TLabel", background=CARD, foreground=INK, font=(self.ui_semibold, 15))
-        style.configure("Match.Card.TLabel", background=CARD, foreground=MUTED, font=(self.ui_font, 10))
+        style.configure("TLabel", background=BACKGROUND, foreground=INK, font=(self.cjk_font, 10))
+        style.configure("Card.TLabel", background=CARD, foreground=INK, font=(self.cjk_font, 10))
+        style.configure("Muted.Card.TLabel", background=CARD, foreground=MUTED, font=(self.cjk_font, 9))
+        style.configure("Title.Card.TLabel", background=CARD, foreground=INK, font=(self.cjk_font, 14, "bold"))
+        style.configure("Match.Card.TLabel", background=CARD, foreground=MUTED, font=(self.cjk_font, 9))
         style.configure(
             "TEntry",
             fieldbackground=CARD,
@@ -118,16 +118,16 @@ class ThemeMixin:
             background=CARD,
             fieldbackground=CARD,
             foreground=INK,
-            rowheight=self._px(36),
+            rowheight=self._px(34),
             borderwidth=0,
             relief="flat",
-            font=(self.ui_font, 10),
+            font=(self.cjk_font, 10),
         )
         style.configure(
             "Treeview.Heading",
             background="#F5F6FA",
             foreground=MUTED,
-            font=(self.ui_semibold, 10),
+            font=(self.cjk_font, 10, "bold"),
             padding=(self._px(7), self._px(9)),
             borderwidth=0,
             relief="flat",

@@ -1,0 +1,273 @@
+{
+ "note": "Files are 叶惠美; the resolved album is 七里香 by the same artist. Track numbers line up, nothing else does: no row may be auto-checked.",
+ "base_confidence": 0.9,
+ "album": {
+  "name": "七里香",
+  "artist": "周杰伦",
+  "source": "MusicBrainz release group f13d05fa-0e8d-3731-be94-2ca5cfaf5dc0",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "我的地盘",
+    "duration": 242.64,
+    "aliases": [
+     "我的地盤",
+     "俺の縄張り",
+     "我的地盤 My Territory",
+     "Wǒ de dìpán",
+     "My Territory"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "七里香",
+    "duration": 297.2,
+    "aliases": [
+     "七里香 Common Jasmine Orange",
+     "シルクジャスミン",
+     "Qī lǐ xiāng",
+     "Common Jasmine Orange"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "借口",
+    "duration": 258.27,
+    "aliases": [
+     "藉口",
+     "言い訳",
+     "藉口 Excuse",
+     "Jièkǒu",
+     "Excuse"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "外婆",
+    "duration": 242.52,
+    "aliases": [
+     "祖母",
+     "外婆 Grandma",
+     "Wàipó",
+     "Grandma"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "将军",
+    "duration": 202.21,
+    "aliases": [
+     "將軍",
+     "將軍 Checkmate",
+     "チェックメイト",
+     "Jiāngjūn",
+     "Checkmate"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "搁浅",
+    "duration": 238.13,
+    "aliases": [
+     "擱淺",
+     "座礁",
+     "擱淺 Stranded",
+     "Gēqiǎn",
+     "Stranded"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "乱舞春秋",
+    "duration": 277.84,
+    "aliases": [
+     "亂舞春秋",
+     "春秋の乱舞",
+     "亂舞春秋 Chaotic Dance of Spring and Autumn",
+     "Luàn wǔ chūn qiū",
+     "Chaotic Dance of Spring and Autumn"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "困兽之斗",
+    "duration": 267.15,
+    "aliases": [
+     "困獸之鬥",
+     "最後の抵抗",
+     "困獸之鬥 Duel of Trapped Beasts",
+     "Kùn shòu zhī dòu",
+     "Duel of Trapped Beasts"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "园游会",
+    "duration": 253.56,
+    "aliases": [
+     "園遊會",
+     "園遊會 Garden Tour Festival",
+     "フェスティバル",
+     "Yuán yóu huì",
+     "Garden Tour Festival"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "止战之殇",
+    "duration": 274.91,
+    "aliases": [
+     "止戰之殤",
+     "停戦の代償",
+     "止戰之殤 Wounds of War",
+     "Wounds of War",
+     "Zhǐ zhàn zhī shāng"
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "01 - Yi Fu Zhi Ming.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Yi Fu Zhi Ming",
+    "tracknumber": "1"
+   },
+   "duration": 341.2,
+   "expect": null
+  },
+  {
+   "name": "02 - Nuo Fu.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Nuo Fu",
+    "tracknumber": "2"
+   },
+   "duration": 217.5,
+   "expect": null
+  },
+  {
+   "name": "03 - Qing Tian.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Qing Tian",
+    "tracknumber": "3"
+   },
+   "duration": 269.55,
+   "expect": null
+  },
+  {
+   "name": "04 - San Nian Er Ban.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "San Nian Er Ban",
+    "tracknumber": "4"
+   },
+   "duration": 280.49,
+   "expect": null
+  },
+  {
+   "name": "05 - Dong Feng Po.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Dong Feng Po",
+    "tracknumber": "5"
+   },
+   "duration": 315.81,
+   "expect": null
+  },
+  {
+   "name": "06 - Ni Ting De Dao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ni Ting De Dao",
+    "tracknumber": "6"
+   },
+   "duration": 231.18,
+   "expect": null
+  },
+  {
+   "name": "07 - Tong Yi Zhong Tiao Diao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Tong Yi Zhong Tiao Diao",
+    "tracknumber": "7"
+   },
+   "duration": 230.3,
+   "expect": null
+  },
+  {
+   "name": "08 - Ta De Jie Mao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ta De Jie Mao",
+    "tracknumber": "8"
+   },
+   "duration": 232.49,
+   "expect": null
+  },
+  {
+   "name": "09 - Ai Qing Xuan Ya.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ai Qing Xuan Ya",
+    "tracknumber": "9"
+   },
+   "duration": 262.11,
+   "expect": null
+  },
+  {
+   "name": "10 - Ti Tian.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Ti Tian",
+    "tracknumber": "10"
+   },
+   "duration": 213.55,
+   "expect": null
+  },
+  {
+   "name": "11 - Shuang Dao.flac",
+   "tags": {
+    "artist": "Jay Chou",
+    "album": "Ye Hui Mei",
+    "albumartist": "Jay Chou",
+    "title": "Shuang Dao",
+    "tracknumber": "11"
+   },
+   "duration": 291.91,
+   "expect": null
+  }
+ ]
+}

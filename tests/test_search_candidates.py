@@ -32,13 +32,26 @@ class SearchCandidatesTests(unittest.TestCase):
         )
 
         candidates = search_candidates("THE PROTEGE", "Gareth.T", 0,
-                                       ScanOptions(country="tw"))
+                                       ScanOptions(country="tw", sources=("itunes",)))
 
         self.assertEqual(len(candidates), 1)
         candidate = candidates[0]
         self.assertEqual(candidate.name, "THE PROTEGE")
         self.assertEqual(candidate.artist, "Gareth.T")
         self.assertEqual([track["name"] for track in candidate.tracks], ["下一句", "紧急联络人"])
+
+    @patch("cntag.resolve.itunes_search_albums")
+    @patch("cntag.resolve.mb_search_candidates")
+    def test_musicbrainz_only_search_skips_itunes(self, mb_search, itunes_search):
+        from cntag.models import Candidate
+
+        mb_search.return_value = [
+            Candidate(source="musicbrainz", album_id="rel-1", name="七里香", artist="周杰伦", track_count=10)
+        ]
+        cands = search_candidates("七里香", "周杰伦", 10, ScanOptions(sources=("musicbrainz",)))
+        self.assertEqual(len(cands), 1)
+        self.assertEqual(cands[0].source, "musicbrainz")
+        itunes_search.assert_not_called()
 
 
 if __name__ == "__main__":
