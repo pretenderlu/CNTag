@@ -21,6 +21,7 @@ from pathlib import Path
 
 from . import cache as _cache
 from . import encyclopedia as _encyc
+from .http import cancelled
 from .matching import duration_match_ratio
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
@@ -472,7 +473,7 @@ def mb_resolve_by_identifiers(
 ) -> tuple[dict, list[dict], str] | None:
     """Fast-path exact resolution using embedded MusicBrainz IDs, Barcode, or ISRC.
     Returns `(album, tracks, via)` or None."""
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     target_count = len(tagged)
 
@@ -530,7 +531,7 @@ def mb_resolve_by_identifiers(
     # 3. ISRC lookup (sample up to 2 distinct ISRCs)
     rg_votes: dict[str, int] = {}
     for code in isrcs[:2]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         for rec in _mb_lookup_by_isrc(code, cancel=cancel):
             for rel in rec.get("releases") or []:
@@ -559,7 +560,7 @@ def mb_resolve_album(
     cancel: threading.Event | None = None,
 ) -> tuple[dict, list[dict], float, str] | None:
     """Resolve an album directly in MusicBrainz and return `(album, tracks, score, expected_artist)`."""
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     artist_q = (cn_artist or raw_artist or "").strip()
     album_q = (cn_album or raw_album or "").strip()
@@ -670,7 +671,7 @@ def mb_search_candidates(
     artist = (artist or "").strip()
     if not album and not artist:
         return []
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return []
 
     cn_artist = lookup_artist_alias(artist, opts.simplified) or artist
@@ -703,7 +704,7 @@ def mb_search_candidates(
         rg_pool.append((sc, rg_id, title, art or cn_artist))
 
     # Phase B: artist discography (cached)
-    if cn_artist and not (cancel is not None and cancel.is_set()):
+    if cn_artist and not cancelled(cancel):
         art_rec = _encyc._mb_find_artist(cn_artist, cancel=cancel)
         if art_rec and art_rec.get("id"):
             mb_art = to_zh_cn(art_rec.get("cn_name") or cn_artist, opts.simplified)
@@ -721,7 +722,7 @@ def mb_search_candidates(
     rg_pool.sort(key=lambda x: x[0], reverse=True)
     out: list[Candidate] = []
     for sc, rg_id, title_hint, artist_hint in rg_pool[:limit]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         alb_dict, tracks = mb_release_group_best_release(
             rg_id, local_count, opts,
@@ -729,19 +730,7 @@ def mb_search_candidates(
         )
         if not alb_dict or not tracks:
             continue
-        out.append(Candidate(
-            source="musicbrainz",
-            album_id=alb_dict["id"],
-            name=alb_dict["name"],
-            artist=alb_dict["artist_name"],
-            track_count=len(tracks),
-            tracks=sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0)),
-            via="mb-release",
-            score=round(sc, 3),
-            artwork_url=alb_dict.get("artwork_url", ""),
-            release_date=alb_dict.get("release_date", ""),
-            storefront=alb_dict.get("storefront", ""),
-        ))
+        out.append(Candidate.from_album(alb_dict, tracks, "mb-release", round(sc, 3), source="musicbrainz"))
     return out
 
 
@@ -752,7 +741,7 @@ def mb_search_songs(
 ) -> list[dict]:
     """Search MusicBrainz recordings for per-track matching."""
     q = (query or "").strip()
-    if not q or (cancel is not None and cancel.is_set()):
+    if not q or cancelled(cancel):
         return []
     ck = f"{q.casefold()}:{opts.limit}"
     cached = _cache.get("mb_rec_search", ck, ttl=_MB_CACHE_TTL)
@@ -818,7 +807,7 @@ def mb_artist_catalog_tracks(
     from MusicBrainz, used by artist-singles batch matching."""
     artist_rec = None
     for q in artist_queries:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return []
         cleaned = (q or "").strip()
         if not cleaned:
@@ -840,7 +829,7 @@ def mb_artist_catalog_tracks(
         offset = 0
         complete = True
         while offset < 300:
-            if cancel is not None and cancel.is_set():
+            if cancelled(cancel):
                 return []
             data = _encyc._mb_get(
                 "recording",
@@ -860,7 +849,7 @@ def mb_artist_catalog_tracks(
             if len(chunk) < 100:
                 break
             offset += 100
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return []
         if complete:
             _cache.set("mb_artist_recs", artist_id, raw_recs)

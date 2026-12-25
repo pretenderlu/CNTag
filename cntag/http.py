@@ -84,6 +84,11 @@ class Cooldown:
             self._until = 0.0
 
 
+def cancelled(cancel: threading.Event | None) -> bool:
+    """True when the caller passed a cancel event and it has been set."""
+    return cancel is not None and cancel.is_set()
+
+
 def cancellable_sleep(seconds: float, cancel: threading.Event | None = None) -> bool:
     """Sleep up to `seconds`, waking immediately if `cancel` is set.
     Returns True if canceled."""

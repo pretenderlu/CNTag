@@ -188,6 +188,30 @@ class Candidate:
     release_date: str = ""
     storefront: str = ""
 
+    @classmethod
+    def from_album(cls, album: Album, tracks: list[Track], via: str, score: float,
+                   source: str = "") -> Candidate:
+        """A candidate for an album fetched together with its tracklist; the
+        tracks are put in disc and track order. `source` defaults to the album's."""
+        return cls(
+            source=source or album.get("source", ""),
+            album_id=str(album.get("id", "")),
+            name=album.get("name", ""),
+            artist=album.get("artist_name", ""),
+            track_count=len(tracks) or (album.get("track_count") or 0),
+            tracks=sorted(tracks, key=track_order),
+            via=via,
+            score=score,
+            artwork_url=album.get("artwork_url", ""),
+            release_date=album.get("release_date", ""),
+            storefront=album.get("storefront", ""),
+        )
+
+
+def track_order(track) -> tuple[int, int]:
+    """Sort key for a tracklist: disc, then track number."""
+    return (track.get("cd") or 1, track.get("no") or 0)
+
 
 @dataclass
 class AlbumGroup:

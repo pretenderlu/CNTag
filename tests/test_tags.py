@@ -8,9 +8,7 @@ from pathlib import Path
 from cntag.tags import (
     TAG_FIELDS,
     NUMBER_FIELDS,
-    delete_fields,
-    read_duration,
-    read_identifiers,
+    read_audio,
     read_tags,
     sanitize_filename,
     build_track_filename,
@@ -69,7 +67,7 @@ class ReadWriteTests(unittest.TestCase):
     def test_wav_delete_field(self):
         path = make_wav(self.dir / "del.wav")
         write_tags(path, {"title": "X", "artist": "Y"})
-        delete_fields(path, ["artist"])
+        write_tags(path, {"artist": None})          # what undo does for a field that was absent
         tags = read_tags(path)
         self.assertEqual(tags["title"], "X")
         self.assertEqual(tags["artist"], "")
@@ -108,10 +106,10 @@ class ReadWriteTests(unittest.TestCase):
 
     def test_read_duration_for_wav_and_missing_file(self):
         path = make_wav(self.dir / "dur.wav", seconds=0.5, rate=8000)
-        dur = read_duration(path)
+        dur = read_audio(path).get("_duration")
         self.assertIsNotNone(dur)
         self.assertAlmostEqual(dur, 0.5, places=1)
-        self.assertIsNone(read_duration(self.dir / "missing.wav"))
+        self.assertIsNone(read_audio(self.dir / "missing.wav"))
 
     def test_read_identifiers_from_wav_and_flac(self):
         from mutagen.flac import FLAC
@@ -125,7 +123,7 @@ class ReadWriteTests(unittest.TestCase):
         w.tags.add(TXXX(encoding=3, desc="MusicBrainz Album Id", text="rel-123"))
         w.save()
         self.assertEqual(
-            read_identifiers(wav_path),
+            read_audio(wav_path)["_ids"],
             {"isrc": "TWK970400102", "mb_album_id": "rel-123"},
         )
 
@@ -136,7 +134,7 @@ class ReadWriteTests(unittest.TestCase):
         fl["barcode"] = "4710000000012"
         fl.save()
         self.assertEqual(
-            read_identifiers(flac_path),
+            read_audio(flac_path)["_ids"],
             {"isrc": "USRC17607839", "mb_album_id": "rel-456", "barcode": "4710000000012"},
         )
 

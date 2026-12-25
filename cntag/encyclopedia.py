@@ -30,7 +30,7 @@ import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import cancellable_sleep, http_session, note_failure
+from .http import cancellable_sleep, cancelled, http_session, note_failure
 from .textutil import has_cjk
 
 # ---------- shared helpers ---------- #
@@ -62,7 +62,7 @@ def _mb_throttle(cancel: threading.Event | None = None) -> bool:
         if wait > 0:
             if cancellable_sleep(wait, cancel):
                 return True
-        elif cancel is not None and cancel.is_set():
+        elif cancelled(cancel):
             return True
         _mb_last_request = time.time()
     return False
@@ -81,7 +81,7 @@ def _mb_get(path: str, params: dict, cancel: threading.Event | None = None) -> d
     p["fmt"] = "json"
     connection_errors = 0
     for attempt in range(4):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         try:
             r = http_session().get(f"{MB_BASE}/{path}", params=p, headers=MB_HEADERS, timeout=15)
@@ -218,7 +218,7 @@ def _mb_artist_albums(artist_id: str, cancel: threading.Event | None = None) -> 
     complete = True
     # Pull up to 400 release-groups for prolific artists
     while True:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return []
         data = _mb_get(
             "release-group",
@@ -242,7 +242,7 @@ def _mb_artist_albums(artist_id: str, cancel: threading.Event | None = None) -> 
             break
         offset += 100
 
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return []
 
     out: list[dict] = []
@@ -279,7 +279,7 @@ def _wd_get(params: dict, cancel: threading.Event | None = None) -> dict | None:
     p = dict(params)
     p["format"] = "json"
     for attempt in range(2):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         try:
             r = http_session().get(WD_API, params=p, headers=WD_HEADERS, timeout=15)
@@ -403,7 +403,7 @@ def _wd_artist_albums(qid: str, cancel: threading.Event | None = None) -> list[d
     cached = _cache.get("wd_albums", qid)
     if cached is not None:
         return cached
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return []
 
     query = f"""
@@ -478,7 +478,7 @@ def find_artist(name: str, cancel: threading.Event | None = None) -> dict | None
     MB lacks a Chinese name. Use find_artist_candidates() instead when you
     want to try matching against discographies from both sources."""
     name = (name or "").strip()
-    if not name or (cancel is not None and cancel.is_set()):
+    if not name or cancelled(cancel):
         return None
     mb = _mb_find_artist(name, cancel=cancel)
     if mb and mb.get("cn_name"):
@@ -496,13 +496,13 @@ def find_artist_candidates(name: str, cancel: threading.Event | None = None) -> 
     MB first (more reliable for Asian pop), WD second (broader English
     aliases)."""
     name = (name or "").strip()
-    if not name or (cancel is not None and cancel.is_set()):
+    if not name or cancelled(cancel):
         return []
     out = []
     mb = _mb_find_artist(name, cancel=cancel)
     if mb and mb.get("cn_name"):
         out.append(mb)
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return out
     wd = _wd_find_artist(name, cancel=cancel)
     if wd and wd.get("cn_name"):

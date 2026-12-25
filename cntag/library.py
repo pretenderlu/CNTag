@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import re
 import threading
-from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Callable, Iterator
 
+from .http import cancelled
 from .i18n import tr
 from .models import AlbumGroup
 from .tags import MUSIC_EXTS, SKIP_DIR_NAMES, read_audio
+from .textutil import most_common_name
 
 _DISC_DIR_RES = (
     re.compile(r"^(?:cd|disc|disk|碟)\s*[-_.]?\s*(\d+)$", re.IGNORECASE),
@@ -22,7 +24,6 @@ _GENERIC_PARENT_NAMES = frozenset({
     "hi-res", "hires", "chinese", "mandopop", "cantopop", "cpop", "pop",
     "音乐", "歌曲", "专辑", "单曲", "华语", "华语音乐", "中文", "中文音乐", "无损", "下载",
 })
-_GENERIC_ARTISTS = frozenset({"various artists", "various", "va", "v.a.", "群星", "合辑", "合輯"})
 
 
 def disc_number_from_name(name: str) -> int | None:
@@ -42,7 +43,7 @@ def iter_music_files(root: Path, cancel: threading.Event | None = None) -> Itera
     still enter them and raise PermissionError mid-scan."""
     stack = [root]
     while stack:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return
         d = stack.pop()
         try:
@@ -133,23 +134,19 @@ def _parent_artist_hint(folder: Path, root: Path | None) -> str:
 
 def _dominant_artist(tagged: list[tuple[Path, dict]]) -> tuple[str, float]:
     """Return `(artist_name, share)` for the most frequent non-generic artist."""
-    counts: Counter[str] = Counter()
-    first_seen: dict[str, str] = {}
-    total_with_artist = 0
-    for _path, tags in tagged:
-        raw = (tags.get("albumartist") or tags.get("artist") or "").strip()
-        if not raw:
-            continue
-        low = raw.casefold()
-        if low in _GENERIC_ARTISTS:
-            continue
-        total_with_artist += 1
-        counts[low] += 1
-        first_seen.setdefault(low, raw)
-    if not counts or not total_with_artist:
-        return "", 0.0
-    top_key, top_count = counts.most_common(1)[0]
-    return first_seen[top_key], top_count / total_with_artist
+    return most_common_name((tags.get("albumartist") or tags.get("artist") for _path, tags in tagged),
+                            ignore_generic=True)
+
+
+def _with_parent_hint(group: AlbumGroup, root: Path | None) -> AlbumGroup:
+    """`group`, or a copy that takes the parent folder's name as its artist
+    hint when it has none (an `Artist/Album/` layout)."""
+    if group.artist_hint:
+        return group
+    hint = _parent_artist_hint(group.folder, root)
+    if not hint:
+        return group
+    return replace(group, files=list(group.files), disc_of=dict(group.disc_of), artist_hint=hint)
 
 
 def expand_album_groups(groups: list[AlbumGroup], root: Path | None = None,
@@ -170,24 +167,13 @@ def expand_album_groups(groups: list[AlbumGroup], root: Path | None = None,
     total_files = sum(len(g.files) for g in groups)
     done_files = 0
     for group in groups:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         if progress:
             progress(done_files, total_files)
         done_files += len(group.files)
         if group.kind != "album" or group.disc_of or len(group.files) < 2:
-            if not group.artist_hint:
-                hint = _parent_artist_hint(group.folder, root)
-                if hint:
-                    group = AlbumGroup(
-                        folder=group.folder,
-                        files=list(group.files),
-                        disc_of=dict(group.disc_of),
-                        kind=group.kind,
-                        label=group.label,
-                        artist_hint=hint,
-                    )
-            expanded.append(group)
+            expanded.append(_with_parent_hint(group, root))
             continue
 
         tagged = [(f, read_audio(f) or {}) for f in sorted(group.files)]
@@ -251,16 +237,5 @@ def expand_album_groups(groups: list[AlbumGroup], root: Path | None = None,
             continue
 
         # Case 3: Standard single album.
-        parent_hint = group.artist_hint or _parent_artist_hint(group.folder, root)
-        if parent_hint and not group.artist_hint:
-            expanded.append(AlbumGroup(
-                folder=group.folder,
-                files=list(group.files),
-                disc_of=dict(group.disc_of),
-                kind=group.kind,
-                label=group.label,
-                artist_hint=parent_hint,
-            ))
-        else:
-            expanded.append(group)
+        expanded.append(_with_parent_hint(group, root))
     return expanded

@@ -4,12 +4,12 @@ from __future__ import annotations
 import os
 import re
 import threading
-import time
 from pathlib import Path
 
 from mutagen import File as MutagenFile
 from mutagen.easymp4 import EasyMP4Tags
 
+from .fsutil import numbered_path, retry_on_lock
 from .textutil import parse_int
 
 MUSIC_EXTS = {".mp3", ".flac", ".m4a", ".mp4", ".ogg", ".oga", ".opus", ".wav"}
@@ -64,6 +64,12 @@ def _first_text(val) -> str:
     if isinstance(val, bytes):
         val = val.decode("utf-8", errors="ignore")
     return str(val or "").strip()
+
+
+def _easy_text(audio, key: str) -> str:
+    """An easy-mutagen field as one string, "" when absent."""
+    v = audio.get(key)
+    return (v[0] if isinstance(v, list) else str(v)) if v else ""
 
 
 def _length(audio) -> float | None:
@@ -125,10 +131,7 @@ def _read_file(path: Path) -> dict | None:
         return None
     if audio is None:
         return None
-    out: dict = {}
-    for field_ in TAG_FIELDS + NUMBER_FIELDS:
-        v = audio.get(field_)
-        out[field_] = (v[0] if isinstance(v, list) else str(v)) if v else ""
+    out: dict = {field_: _easy_text(audio, field_) for field_ in TAG_FIELDS + NUMBER_FIELDS}
     duration = _length(audio)
     if duration is not None:
         out["_duration"] = duration
@@ -203,43 +206,15 @@ def read_tags(path: Path) -> dict | None:
     return {field_: data.get(field_, "") for field_ in TAG_FIELDS + NUMBER_FIELDS}
 
 
-def read_duration(path: Path) -> float | None:
-    """Audio length in seconds, or None if unreadable / missing."""
-    return (_read_file(Path(path)) or {}).get("_duration")
-
-
-def read_identifiers(path: Path) -> dict[str, str]:
-    """Embedded catalog identifiers (ISRC, MusicBrainz IDs, barcode); only non-empty keys."""
-    return dict((_read_file(Path(path)) or {}).get("_ids") or {})
-
-
 _FILENAME_ILLEGAL_RE = re.compile(r'[\\/:*?"<>|\x00-\x1f]')
 _WINDOWS_RESERVED_RE = re.compile(r"^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$", re.IGNORECASE)
 
 
-_RETRYABLE_WINERRORS = frozenset({5, 32, 33})  # ACCESS_DENIED, SHARING_VIOLATION, LOCK_VIOLATION
-
-
-def is_transient_lock(exc: OSError) -> bool:
-    if isinstance(exc, PermissionError):
-        return True
-    return getattr(exc, "winerror", None) in _RETRYABLE_WINERRORS
-
-
 def rename_with_retry(src: Path, dst: Path) -> None:
     """Rename a file, retrying briefly on transient Windows antivirus/indexer locks."""
-    delays = (0.02, 0.05, 0.1, 0.2, 0.35, 0.5)
-    for attempt in range(len(delays) + 1):
-        try:
-            src.rename(dst)
-            forget_audio(src)
-            forget_audio(dst)
-            return
-        except OSError as exc:
-            if attempt < len(delays) and is_transient_lock(exc):
-                time.sleep(delays[attempt])
-                continue
-            raise
+    retry_on_lock(lambda: src.rename(dst))
+    forget_audio(src)
+    forget_audio(dst)
 
 
 def same_file(a: Path, b: Path) -> bool:
@@ -275,16 +250,12 @@ def build_track_filename(track_no, title: str, ext: str, disc_no=None) -> str:
 
 
 def _write_wav(path: Path, new_tags: dict) -> None:
-    from mutagen.id3 import TALB, TCON, TIT2, TPE1, TPE2, TPOS, TRCK
+    from mutagen.id3 import Frames
     from mutagen.wave import WAVE
 
     audio = WAVE(str(path))
     if audio.tags is None:
         audio.add_tags()
-    frame_types = {
-        "TIT2": TIT2, "TPE1": TPE1, "TALB": TALB, "TPE2": TPE2,
-        "TCON": TCON, "TRCK": TRCK, "TPOS": TPOS,
-    }
     for field_, value in new_tags.items():
         frame_id = _WAV_FRAMES.get(field_)
         if not frame_id:
@@ -294,13 +265,8 @@ def _write_wav(path: Path, new_tags: dict) -> None:
             continue
         if not value:
             continue
-        audio.tags.setall(frame_id, [frame_types[frame_id](encoding=3, text=str(value))])
+        audio.tags.setall(frame_id, [Frames[frame_id](encoding=3, text=str(value))])
     audio.save()
-
-
-def delete_fields(path: Path, fields) -> None:
-    """Remove the given tag fields."""
-    write_tags(path, {f: None for f in fields}, rename=False)
 
 
 def _save_tags(path: Path, new_tags: dict) -> tuple[str, str]:
@@ -308,41 +274,30 @@ def _save_tags(path: Path, new_tags: dict) -> tuple[str, str]:
     file's `(tracknumber, discnumber)` as they were before the write."""
     forget_audio(path)
     if _is_wav(path):
+        before = _read_wav_file(path) or {}
         _write_wav(path, new_tags)
-        wav_tags = _read_wav_file(path) or {} if path.exists() else {}
-        track_no_existing = wav_tags.get("tracknumber", "")
-        disc_no_existing = wav_tags.get("discnumber", "")
-    else:
-        audio = MutagenFile(str(path), easy=True)
-        if audio is None:
-            raise RuntimeError(f"unsupported format: {path.suffix}")
-        if audio.tags is None:
-            audio.add_tags()
-
-        track_no_existing = ""
-        v = audio.get("tracknumber")
-        if v:
-            track_no_existing = v[0] if isinstance(v, list) else str(v)
-        disc_no_existing = ""
-        dv = audio.get("discnumber")
-        if dv:
-            disc_no_existing = dv[0] if isinstance(dv, list) else str(dv)
-
-        for field_, value in new_tags.items():
-            if value is None:
-                try:
-                    del audio[field_]
-                except (KeyError, ValueError):
-                    pass
-                continue
-            if not value:
-                continue
+        return before.get("tracknumber", ""), before.get("discnumber", "")
+    audio = MutagenFile(str(path), easy=True)
+    if audio is None:
+        raise RuntimeError(f"unsupported format: {path.suffix}")
+    if audio.tags is None:
+        audio.add_tags()
+    before = (_easy_text(audio, "tracknumber"), _easy_text(audio, "discnumber"))
+    for field_, value in new_tags.items():
+        if value is None:
             try:
-                audio[field_] = value
+                del audio[field_]
             except (KeyError, ValueError):
                 pass
-        audio.save()
-    return track_no_existing, disc_no_existing
+            continue
+        if not value:
+            continue
+        try:
+            audio[field_] = value
+        except (KeyError, ValueError):
+            pass
+    audio.save()
+    return before
 
 
 def write_tags(path: Path, new_tags: dict, rename: bool = False,
@@ -381,13 +336,6 @@ def rename_for_tags(path: Path, new_tags: dict, include_disc: bool = False,
     if str(target) == str(path):
         return path
     if target.exists() and not same_file(target, path):
-        # Collision with a different file — append a counter
-        stem = target.stem
-        i = 2
-        while True:
-            target = path.parent / f"{stem} ({i}){path.suffix}"
-            if not target.exists():
-                break
-            i += 1
+        target = numbered_path(path.parent, target.stem, path.suffix)   # another file has the name
     rename_with_retry(path, target)
     return target

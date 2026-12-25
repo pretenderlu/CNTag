@@ -21,19 +21,16 @@ written by earlier releases stay readable and undoable.
 from __future__ import annotations
 
 import json
-import os
-import time
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from .fsutil import atomic_write_text, numbered_path, retry_on_lock
 from .models import Row
 from .settings import settings_path
 from .tags import (
     NUMBER_FIELDS,
     TAG_FIELDS,
-    is_transient_lock,
     read_tags,
     rename_for_tags,
     rename_with_retry,
@@ -85,16 +82,7 @@ class _Journal:
     def _open(self):
         is_new = not (self.path.exists() and self.path.stat().st_size > 0)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        delays = (0.02, 0.05, 0.1, 0.2, 0.4)
-        for attempt in range(len(delays) + 1):
-            try:
-                self._handle = self.path.open("a", encoding="utf-8", newline="\n")
-                break
-            except OSError as exc:
-                if attempt < len(delays) and is_transient_lock(exc):
-                    time.sleep(delays[attempt])
-                    continue
-                raise
+        self._handle = retry_on_lock(lambda: self.path.open("a", encoding="utf-8", newline="\n"))
         if is_new:
             self._write({"type": "header", "version": HISTORY_VERSION, "created": self._created})
 
@@ -122,31 +110,9 @@ class _Journal:
 
 
 def _write_history(path: Path, data: dict) -> None:
-    """Atomically rewrite a version 1 history document, tolerating transient
-    Windows Defender / indexer locks. Only used when undoing legacy logs."""
-    payload = json.dumps(data, ensure_ascii=False, indent=2)
-    temporary = path.with_name(f"{path.stem}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
-    delays = (0.02, 0.04, 0.08, 0.12, 0.2, 0.3, 0.4, 0.5)
-    try:
-        temporary.write_text(payload, encoding="utf-8")
-        for attempt in range(len(delays) + 1):
-            try:
-                os.replace(temporary, path)
-                return
-            except OSError as exc:
-                if attempt < len(delays) and is_transient_lock(exc):
-                    time.sleep(delays[attempt])
-                    continue
-                if is_transient_lock(exc):
-                    # Last-resort fallback when external scanners block MoveFileEx/ReplaceFile.
-                    path.write_text(payload, encoding="utf-8")
-                    return
-                raise
-    finally:
-        try:
-            temporary.unlink(missing_ok=True)
-        except OSError:
-            pass
+    """Atomically rewrite a version 1 history document. Only used when
+    undoing legacy logs."""
+    atomic_write_text(path, json.dumps(data, ensure_ascii=False, indent=2))
 
 
 def _multi_disc_dirs(rows: list[Row]) -> set[Path]:
@@ -186,13 +152,7 @@ def _rename_folder_safe(folder: Path, new_name: str) -> Path:
     if str(target) == str(folder):
         return folder
     if target.exists() and not same_file(target, folder):
-        i = 2
-        while True:
-            cand = folder.parent / f"{safe} ({i})"
-            if not cand.exists():
-                target = cand
-                break
-            i += 1
+        target = numbered_path(folder.parent, safe)   # another folder has the name
     rename_with_retry(folder, target)
     return target
 

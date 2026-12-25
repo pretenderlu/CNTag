@@ -6,7 +6,7 @@ from pathlib import Path
 from tkinter import simpledialog, ttk
 
 from ..i18n import tr
-from ..matching import row_has_changes
+from ..matching import auto_check, row_has_changes
 from ..tags import NUMBER_FIELDS, TAG_FIELDS, build_track_filename
 from ..textutil import parse_int
 from .common import CARD, MUTED
@@ -291,7 +291,7 @@ class CompareMixin:
             return
         threshold = self._threshold()
         for index, row in enumerate(self._compare_result.rows):
-            value = self.workspace.passes_threshold(row, threshold)
+            value = auto_check(row, threshold)
             row.manual = False   # back under the threshold's control
             if bool(row.apply) != value:
                 row.apply = value

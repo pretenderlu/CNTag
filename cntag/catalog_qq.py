@@ -13,7 +13,7 @@ import threading
 import requests
 
 from . import cache as _cache
-from .http import Cooldown, cancellable_sleep, http_session, note_failure
+from .http import Cooldown, cancellable_sleep, cancelled, http_session, note_failure
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
 from .textutil import artists_match, has_cjk, name_match_score, parse_int, to_zh_cn
@@ -59,7 +59,7 @@ def _singer_names(singers: list[dict] | None, simplified: bool) -> str:
 def _musicu_call(module: str, method: str, param: dict, *,
                  cancel: threading.Event | None = None) -> dict | None:
     """Invoke QQ Music musicu.fcg with caching, cancellation, and circuit breaker."""
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     ck = f"{module}.{method}:{json.dumps(param, ensure_ascii=False, sort_keys=True)}"
     hit, cached = _cache.lookup("qq_api", ck, _QQ_CACHE_TTL, _QQ_EMPTY_TTL)
@@ -72,7 +72,7 @@ def _musicu_call(module: str, method: str, param: dict, *,
 
     payload = {"comm": QQ_COMM, "req": {"module": module, "method": method, "param": param}}
     for attempt in range(2):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         try:
             r = http_session().post(QQ_MUSICU_URL, json=payload, headers=QQ_HEADERS, timeout=8)
@@ -321,24 +321,12 @@ def qq_search_candidates(
     )
     out: list[Candidate] = []
     for sc, _i, alb_hint in scored[:limit]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         alb, tracks = qq_album_detail(alb_hint["id"], opts, cancel=cancel, album_hint=alb_hint)
         if not alb or not tracks:
             continue
-        out.append(Candidate(
-            source="qq",
-            album_id=alb["id"],
-            name=alb["name"],
-            artist=alb["artist_name"],
-            track_count=len(tracks),
-            tracks=sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0)),
-            via="qq-search",
-            score=round(sc, 3),
-            artwork_url=alb.get("artwork_url", ""),
-            release_date=alb.get("release_date", ""),
-            storefront="cn",
-        ))
+        out.append(Candidate.from_album(alb, tracks, "qq-search", round(sc, 3), source="qq"))
     return out
 
 
@@ -352,7 +340,7 @@ def qq_artist_catalog_tracks(
     seen: set[str] = set()
     for q in artist_queries:
         cleaned = (q or "").strip()
-        if not cleaned or (cancel is not None and cancel.is_set()):
+        if not cleaned or cancelled(cancel):
             continue
         for trk in qq_search_songs(cleaned, opts, cancel=cancel, limit=50):
             if artists_match(cleaned, trk.get("artist_name", "")) is False:

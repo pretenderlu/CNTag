@@ -1,5 +1,6 @@
 import _isolate  # noqa: F401
 import json
+import os
 import tempfile
 import unittest
 import wave
@@ -211,7 +212,7 @@ class HistoryTests(unittest.TestCase):
     def test_write_history_retries_transient_permission_error(self):
         target = self.history_dir / "retry.json"
         self.history_dir.mkdir(parents=True, exist_ok=True)
-        real_replace = history.os.replace
+        real_replace = os.replace
         attempts = {"n": 0}
 
         def flaky_replace(src, dst):
@@ -220,8 +221,8 @@ class HistoryTests(unittest.TestCase):
                 raise PermissionError(13, "Access is denied", str(src), 5, str(dst))
             return real_replace(src, dst)
 
-        with patch("cntag.history.os.replace", side_effect=flaky_replace), \
-             patch("cntag.history.time.sleep"):
+        with patch("cntag.fsutil.os.replace", side_effect=flaky_replace), \
+             patch("cntag.fsutil.time.sleep"):
             history._write_history(target, {"version": 1, "entries": []})
 
         self.assertEqual(attempts["n"], 3)

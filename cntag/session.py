@@ -16,6 +16,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
+from .fsutil import atomic_write_text
 from .models import AlbumGroup, AlbumResult, Candidate, Row, Track
 from .settings import settings_path
 
@@ -92,11 +93,6 @@ def _serializable(snapshot: dict) -> dict:
                                        for c in snapshot["candidates"]]}
 
 
-def result_to_dict(result: AlbumResult) -> dict:
-    """JSON-ready copy of a result."""
-    return _serializable(snapshot_result(result))
-
-
 def result_from_dict(data: dict) -> AlbumResult:
     group = AlbumGroup(
         folder=Path(data["folder"]),
@@ -134,31 +130,11 @@ def write_session(library: Path, snapshots: list[dict]) -> list[str]:
     for data in results:
         if not data.get("signature"):
             data["signature"] = files_signature(data.get("files") or [])
-    path = session_path(library)
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps({"version": SESSION_VERSION, "library": str(library),
                           "saved": int(time.time()), "results": results},
                          ensure_ascii=False, separators=(",", ":"))
-    temporary = path.with_name(f"{path.stem}.{os.getpid()}.tmp")
-    try:
-        temporary.write_text(payload, encoding="utf-8")
-        for delay in (0.02, 0.05, 0.1, 0.2, None):
-            try:
-                os.replace(temporary, path)
-                break
-            except PermissionError:
-                if delay is None:
-                    path.write_text(payload, encoding="utf-8")
-                    break
-                time.sleep(delay)
-    finally:
-        temporary.unlink(missing_ok=True)
+    atomic_write_text(session_path(library), payload)
     return [data["signature"] for data in results]
-
-
-def save_session(library: Path, results: list[AlbumResult]) -> Path:
-    write_session(library, [snapshot_result(r) for r in results])
-    return session_path(library)
 
 
 def load_session(library: Path, only_current: bool = True) -> list[AlbumResult]:

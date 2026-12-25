@@ -14,8 +14,8 @@ import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import Cooldown, RateLimiter, cancellable_sleep, http_session, note_failure
-from .models import Track
+from .http import Cooldown, RateLimiter, cancellable_sleep, cancelled, http_session, note_failure
+from .models import Track, track_order
 from .textutil import artists_match, has_cjk, name_match_score, normalize_text, to_zh_cn
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
@@ -88,7 +88,7 @@ def _itunes_get_results(url: str, params: dict, *,
     """GET an iTunes Search/Lookup endpoint with SQLite caching, fast rate-limit
     circuit-breaking, and cancellation support. Returns parsed `results` list,
     or None on error/cancel."""
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     ck = _cache_key(url, params)
     hit, cached = _cache.lookup("itunes_api", ck, _ITUNES_CACHE_TTL, _ITUNES_EMPTY_TTL)
@@ -103,7 +103,7 @@ def _itunes_get_results(url: str, params: dict, *,
         return None
 
     for attempt in range(2):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         try:
             r = http_session().get(url, params=params, headers=_headers(), timeout=8)
@@ -136,7 +136,7 @@ def itunes_search_songs(query: str, opts,
         return []
     normalized: list[dict] = []
     for country in _itunes_storefronts(opts):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         results = _itunes_get_results(
             ITUNES_SEARCH_URL,
@@ -164,7 +164,7 @@ def itunes_search_albums(query: str, opts,
         return []
     albums: list[dict] = []
     for country in _itunes_storefronts(opts):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         results = _itunes_get_results(
             ITUNES_SEARCH_URL,
@@ -186,7 +186,7 @@ def itunes_search_albums(query: str, opts,
 def itunes_album_detail(album_id: str, opts,
                         cancel: threading.Event | None = None) -> tuple[dict, list[dict]]:
     for country in _itunes_storefronts(opts):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return {}, []
         data = _itunes_get_results(
             ITUNES_LOOKUP_URL,
@@ -287,7 +287,7 @@ def _itunes_artist_song_album_candidates(artist_query: str, opts,
     groups: dict[str, tuple[dict, list[dict], set[str]]] = {}
     primary_storefronts = set(_itunes_storefronts(opts))
     for country in _itunes_catalog_storefronts(opts):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         # Early stop once primary storefronts already yielded a rich Chinese catalog.
         if country not in primary_storefronts and len(groups) >= 8:
@@ -299,7 +299,7 @@ def _itunes_artist_song_album_candidates(artist_query: str, opts,
              "entity": "song", "limit": 200},
         )
         for idx, params in enumerate(searches):
-            if cancel is not None and cancel.is_set():
+            if cancelled(cancel):
                 break
             song_results = _itunes_get_results(
                 ITUNES_SEARCH_URL, params, cancel=cancel,
@@ -341,7 +341,7 @@ def _itunes_artist_song_album_candidates(artist_query: str, opts,
 
     candidates: list[tuple[dict, list[dict]]] = []
     for album, tracks, _seen in groups.values():
-        tracks.sort(key=lambda t: (t.get("cd") or 1, t.get("no") or 0, t.get("name", "")))
+        tracks.sort(key=lambda t: (*track_order(t), t.get("name", "")))
         if not album.get("track_count"):
             album["track_count"] = len(tracks)
         candidates.append((album, tracks))
@@ -360,7 +360,7 @@ def _itunes_lookup_artist_albums(artist_query: str, opts,
     seen_cids: set[str] = set()
     primary_storefronts = set(_itunes_storefronts(opts))
     for country in _itunes_catalog_storefronts(opts):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         if country not in primary_storefronts and len(seen_cids) >= 10:
             break
@@ -402,7 +402,7 @@ def _itunes_lookup_artist_albums(artist_query: str, opts,
             {"term": artist_query, "country": country, "media": "music",
              "entity": "song", "limit": 200},
         )):
-            if cancel is not None and cancel.is_set():
+            if cancelled(cancel):
                 break
             song_results = _itunes_get_results(
                 ITUNES_SEARCH_URL, params, cancel=cancel,
@@ -444,7 +444,7 @@ def itunes_translate_album(raw_album: str, raw_artist: str, target_count: int,
     if parts:
         query = " ".join(parts)
         albums = itunes_search_albums(query, opts, cancel=cancel)
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         cjk = [a for a in albums if has_cjk(a.get("collectionName", "")) or has_cjk(a.get("artistName", ""))]
         if cjk:
@@ -474,7 +474,7 @@ def itunes_translate_album(raw_album: str, raw_artist: str, target_count: int,
                 return direct
 
     # Phase B: artist → albums + name/count match
-    if raw_artist and not (cancel is not None and cancel.is_set()):
+    if raw_artist and not cancelled(cancel):
         cands = _itunes_lookup_artist_albums(raw_artist, opts, cancel=cancel)
         if cands:
             window = [a for a in cands if abs((a.get("trackCount") or 0) - target_count) <= 2]

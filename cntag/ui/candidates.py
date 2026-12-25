@@ -11,7 +11,7 @@ from ..http import http_session
 from ..i18n import tr
 from ..matching import duration_fit
 from ..resolve import search_candidates
-from ..scanner import candidate_is_weak, load_tagged, rows_for_candidate
+from ..scanner import candidate_rows, load_tagged
 from .common import BORDER, CARD, MUTED
 
 COVER_SIZE = 200
@@ -202,8 +202,7 @@ class CandidatesMixin:
         opts = self.scan_options()
 
         def work():
-            rows = rows_for_candidate(result.group, cand, opts)
-            return rows, candidate_is_weak(result.group, cand, rows, opts)
+            return candidate_rows(result.group, cand, opts)
 
         def done(payload):
             if request != self._preview_request or self._current_result is not result:
@@ -296,8 +295,7 @@ class CandidatesMixin:
         opts = self.scan_options()
 
         def work():
-            rows = rows_for_candidate(result.group, cand, opts)
-            return rows, candidate_is_weak(result.group, cand, rows, opts)
+            return candidate_rows(result.group, cand, opts)
 
         def done(payload):
             if request != self._candidate_request or self._current_result is not result:

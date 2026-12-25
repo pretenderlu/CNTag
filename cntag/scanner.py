@@ -5,23 +5,23 @@ import math
 import threading
 from pathlib import Path
 
-from .http import failures_noted
+from .http import cancelled, failures_noted
 from .i18n import tr
 from .matching import (
     DURATION_MISMATCH_DELTA,
     _pick_genre,
     album_support,
+    auto_check,
     build_row,
     build_rows,
     duration_diff,
     empty_new_tags,
     match_single_in_catalog,
     parse_stem,
-    row_has_changes,
     rows_status,
     scan_folder_per_track,
 )
-from .models import AlbumGroup, AlbumResult, Candidate, Row
+from .models import AlbumGroup, AlbumResult, Candidate, Row, track_order
 from .resolve import (
     _raw_album_artist_from_tagged,
     album_detail,
@@ -34,23 +34,6 @@ from .resolve import (
 )
 from .tags import read_audio
 from .textutil import artists_match, has_cjk, parse_int, to_zh_cn
-
-
-def _candidate_from_resolution(source: str, album: dict, tracks: list[dict],
-                               score: float, via: str) -> Candidate:
-    return Candidate(
-        source=source,
-        album_id=str(album.get("id", "")),
-        name=album.get("name", ""),
-        artist=album.get("artist_name", ""),
-        track_count=len(tracks) or (album.get("track_count") or 0),
-        tracks=sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0)),
-        via=via,
-        score=score,
-        artwork_url=album.get("artwork_url", ""),
-        release_date=album.get("release_date", ""),
-        storefront=album.get("storefront", ""),
-    )
 
 
 def weak_match(rows: list[Row], file_count: int) -> bool:
@@ -159,7 +142,7 @@ def scan_artist_singles(
     3. Match each file locally by title (pinyin/Wade-Giles/Cantonese) + duration + album hint.
     4. Fall back to artist-scoped per-track search for any remaining tracks."""
     result = AlbumResult(group=group, status="unmatched")
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return result
 
     def emit(message: str) -> None:
@@ -183,7 +166,7 @@ def scan_artist_singles(
     fallback_tagged: list[tuple[Path, dict]] = []
 
     for path, tags in tagged:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         if opts.skip_chinese and _track_already_chinese(tags, opts.simplified):
             rows_by_path[path] = build_row(
@@ -201,7 +184,6 @@ def scan_artist_singles(
                 "albumartist": trk.get("album_artist_name", "") or trk.get("artist_name", "") or cn_artist,
                 "genre": _pick_genre(tags, trk),
             }
-            result_cn = has_cjk(new["title"]) or has_cjk(new["artist"])
             row = build_row(
                 path, tags, new,
                 apply=False, confidence=conf,
@@ -209,12 +191,12 @@ def scan_artist_singles(
                 external_id=trk.get("id", ""),
                 method=method, track=trk, multi_disc=False,
             )
-            row.apply = bool(conf >= opts.threshold and result_cn and row_has_changes(row))
+            row.apply = auto_check(row, opts.threshold)
             rows_by_path[path] = row
         else:
             fallback_tagged.append((path, tags))
 
-    if fallback_tagged and not (cancel is not None and cancel.is_set()):
+    if fallback_tagged and not cancelled(cancel):
         per_track_rows = scan_folder_per_track(
             fallback_tagged, opts, log=log, cancel=cancel, artist_override=cn_artist
         )
@@ -250,7 +232,7 @@ def _scan_album(group: AlbumGroup, opts, log=None,
     search (status from its rows). Nothing found → "unmatched"; an
     exception → "error"."""
     result = AlbumResult(group=group, status="unmatched")
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return result
 
     def emit(message: str) -> None:
@@ -277,12 +259,12 @@ def _scan_album(group: AlbumGroup, opts, log=None,
         # Path 0: exact identifier lookup (ISRC / MusicBrainz ID / Barcode)
         if any(t.get("_ids") for _, t in tagged):
             id_hit = identify_album(tagged, opts, cancel=cancel)
-            if cancel is not None and cancel.is_set():
+            if cancelled(cancel):
                 return result
             if id_hit:
                 id_source, album, id_tracks, via = id_hit
                 emit(tr("通过内嵌标识匹配：{0} - {1}", album.get("artist_name", ""), album.get("name", "")))
-                chosen = _candidate_from_resolution(id_source, album, id_tracks, 0.98, via)
+                chosen = Candidate.from_album(album, id_tracks, via, 0.98, source=id_source)
                 result.chosen = chosen
                 result.candidates = [chosen]
                 result.rows = build_rows(group, tagged, chosen, 0.98, opts)
@@ -297,7 +279,7 @@ def _scan_album(group: AlbumGroup, opts, log=None,
             tagged, opts, log,
             folder=group.folder, cancel=cancel, artist_hint=group.artist_hint,
         )
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return result
         if resolved:
             source, album_id, conf, expected_artist, *prefetched = resolved
@@ -305,7 +287,7 @@ def _scan_album(group: AlbumGroup, opts, log=None,
             if not (album and tracks):
                 album, tracks = album_detail(source, album_id, opts, cancel=cancel)
             if album and tracks:
-                chosen = _candidate_from_resolution(source, album, tracks, conf, "resolved")
+                chosen = Candidate.from_album(album, tracks, "resolved", conf, source=source)
                 result.chosen = chosen
                 result.candidates = [chosen]
                 result.rows = build_rows(group, tagged, chosen, conf, opts)
@@ -320,7 +302,7 @@ def _scan_album(group: AlbumGroup, opts, log=None,
                     result.status = "matched"
                 return result
 
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return result
 
         # Path 2: album candidates for manual confirmation.
@@ -331,7 +313,7 @@ def _scan_album(group: AlbumGroup, opts, log=None,
             result.status = "needs_confirm"
             return result
 
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return result
 
         # Path 3: per-track fallback.
@@ -381,22 +363,17 @@ def _demote_to_needs_confirm(result: AlbumResult, tagged, opts, emit,
     emit(message or tr("自动匹配的结果较弱，已标记为待确认"))
 
 
-def rows_for_candidate(group: AlbumGroup, candidate: Candidate, opts) -> list[Row]:
-    """Rows for a candidate the user is looking at or has picked: fetch the
-    tracklist when the candidate came without one (it is then kept on the
-    candidate), and build rows with base confidence 0.95."""
+def candidate_rows(group: AlbumGroup, candidate: Candidate, opts) -> tuple[list[Row], bool]:
+    """Rows for a candidate the user is looking at or has picked, built with
+    base confidence 0.95 (the tracklist is fetched when the candidate came
+    without one, and kept on it), and whether they still shouldn't be
+    checked wholesale: few files found a track, or their lengths say this
+    is another edition."""
     if not candidate.tracks:
         _album, tracks = album_detail(candidate.source, candidate.album_id, opts)
         if tracks:
-            candidate.tracks = sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0))
+            candidate.tracks = sorted(tracks, key=track_order)
             candidate.track_count = len(tracks)
     tagged = load_tagged(sorted(group.files))
-    return build_rows(group, tagged, candidate, 0.95, opts)
-
-
-def candidate_is_weak(group: AlbumGroup, candidate: Candidate, rows: list[Row], opts) -> bool:
-    """Whether rows built for a hand-picked candidate still shouldn't be
-    checked wholesale: few files found a track, or their lengths say this is
-    another edition."""
-    tagged = load_tagged(sorted(group.files))
-    return album_match_is_weak(rows, tagged, candidate.tracks, 0.95, opts)
+    rows = build_rows(group, tagged, candidate, 0.95, opts)
+    return rows, album_match_is_weak(rows, tagged, candidate.tracks, 0.95, opts)

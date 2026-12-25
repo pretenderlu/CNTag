@@ -200,7 +200,7 @@ class UITests(unittest.TestCase):
         result = make_result("needs_confirm", files=3, rows=[make_row(apply=False)],
                              candidates=[cand])
         new_rows = [make_row(new_title="东风破")]  # 1 matched of 3 → weak
-        with patch("cntag.ui.candidates.rows_for_candidate", return_value=new_rows) as rfc:
+        with patch("cntag.ui.candidates.candidate_rows", return_value=(new_rows, True)) as rfc:
             self.app.selected_index = 0
             self.app._current_result = result
             self.app._fill_candidates([cand], result)
@@ -710,8 +710,7 @@ class UITests(unittest.TestCase):
         self.app.albums = [result]
         self.app.selected_index = 0
         preview_rows = [make_row(new_title="晴天 (Live)")]
-        with patch("cntag.ui.candidates.rows_for_candidate", return_value=preview_rows), \
-             patch("cntag.ui.candidates.candidate_is_weak", return_value=False):
+        with patch("cntag.ui.candidates.candidate_rows", return_value=(preview_rows, False)):
             self.app._show_album(result)
             self.app.candidate_tree.selection_set("1")
             self.wait_for(lambda: self.app._preview is not None)
@@ -738,8 +737,7 @@ class UITests(unittest.TestCase):
         result = make_result("needs_confirm", candidates=[cand])
         tagged = [(Path("f0.wav"), {"_duration": 269.4}), (Path("f1.wav"), {"_duration": 300.0})]
         with patch("cntag.ui.candidates.load_tagged", return_value=tagged), \
-             patch("cntag.ui.candidates.rows_for_candidate", return_value=[]), \
-             patch("cntag.ui.candidates.candidate_is_weak", return_value=True):
+             patch("cntag.ui.candidates.candidate_rows", return_value=([], True)):
             self.app._show_album(result)
             self.wait_for(lambda: self.app.candidate_tree.set("0", "fit") != "")
         self.assertEqual(self.app.candidate_tree.set("0", "fit"), "1 / 2")

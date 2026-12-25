@@ -1,8 +1,6 @@
 """CNTag main window: startup, threading helpers, settings and shutdown."""
 from __future__ import annotations
 
-import json
-import os
 import queue
 import subprocess
 import sys
@@ -12,10 +10,10 @@ from tkinter import messagebox
 
 from . import cache, http, i18n
 from .i18n import tr
-from .settings import load_settings
+from .settings import load_settings, save_settings
 from .ui.apply import ApplyMixin
 from .ui.candidates import CandidatesMixin
-from .ui.common import BACKGROUND, LATEST_RELEASE_URL, _resource_path, _settings_path
+from .ui.common import BACKGROUND, LATEST_RELEASE_URL, _resource_path
 from .ui.compare import CompareMixin
 from .ui.keyboard import KeyboardMixin
 from .ui.layout import LayoutMixin
@@ -282,24 +280,4 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
             settings.update(self._persistable_options())
         except (AttributeError, tk.TclError):
             pass
-        try:
-            path = _settings_path()
-            path.parent.mkdir(parents=True, exist_ok=True)
-            payload = json.dumps(settings, ensure_ascii=False, indent=2)
-            temporary = path.with_name(f"{path.stem}.{os.getpid()}.tmp")
-            try:
-                temporary.write_text(payload, encoding="utf-8")
-                for delay in (0.02, 0.05, 0.1, 0.2, None):
-                    try:
-                        os.replace(temporary, path)
-                        break
-                    except PermissionError:
-                        if delay is None:
-                            path.write_text(payload, encoding="utf-8")
-                            break
-                        import time
-                        time.sleep(delay)
-            finally:
-                temporary.unlink(missing_ok=True)
-        except OSError:
-            pass
+        save_settings(settings)

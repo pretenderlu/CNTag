@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import Counter
 from difflib import SequenceMatcher
 from functools import lru_cache
 from typing import NamedTuple
@@ -17,10 +18,32 @@ _BRACKET_RE = re.compile(r"[\(\[（【][^\)\]）】]*[\)\]）】]")
 _LATIN_RE = re.compile(r"[A-Za-z]")
 _LATIN_TOKEN_RE = re.compile(r"[a-z]+")
 _KEY_STRIP_RE = re.compile(r"[\W_]+")
+# Album artists that say nothing about who is singing.
+GENERIC_ARTISTS = frozenset({"various artists", "various", "va", "v.a.", "群星", "合辑", "合輯"})
 
 
 def has_cjk(s: str) -> bool:
     return bool(s and CJK_RE.search(s))
+
+
+def most_common_name(values, ignore_generic: bool = False) -> tuple[str, float]:
+    """The most frequent non-empty value (compared without case, returned as
+    first written) and its share of the values counted. With
+    `ignore_generic`, names in GENERIC_ARTISTS aren't counted. ("", 0.0)
+    when nothing is left."""
+    counts: Counter[str] = Counter()
+    first_seen: dict[str, str] = {}
+    for raw in values:
+        value = (raw or "").strip()
+        key = value.casefold()
+        if not value or (ignore_generic and key in GENERIC_ARTISTS):
+            continue
+        counts[key] += 1
+        first_seen.setdefault(key, value)
+    if not counts:
+        return "", 0.0
+    top, count = counts.most_common(1)[0]
+    return first_seen[top], count / sum(counts.values())
 
 
 def parse_int(v) -> int | None:

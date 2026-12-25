@@ -7,7 +7,6 @@ first); stage 2 looks the album up in each enabled source in priority order
 """
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import dataclass
 import re
 import threading
@@ -51,15 +50,15 @@ from .catalog_qq import (
     qq_search_candidates,
     qq_search_songs,
 )
+from .http import cancelled
 from .i18n import tr
 from .matching import duration_match_ratio
 from .models import Candidate, Resolution
 from .romanization import lookup_artist_alias
-from .textutil import has_cjk, name_match_score, normalize_text, to_zh_cn
+from .textutil import has_cjk, most_common_name, name_match_score, normalize_text, to_zh_cn
 
 ARTIST_CATALOG_CANDIDATE_LIMIT = 8
 ARTIST_CATALOG_DETAIL_LIMIT = 12
-_GENERIC_ARTISTS = frozenset({"various artists", "various", "va", "v.a.", "群星", "合辑", "合輯"})
 _FOLDER_NOISE_RE = re.compile(
     r"(?:\s*[\[(](?:19|20)\d{2}[\])]|\s*[\[(](?:flac|mp3|wav|alac|aac|320k|lossless|hi-res|24bit|cd\d*)[\])])+",
     re.IGNORECASE,
@@ -177,7 +176,7 @@ def _itunes_artist_tracks(artist_queries: list[str], opts, cancel) -> list[dict]
         if not cleaned or cleaned.casefold() in tried:
             continue
         tried.add(cleaned.casefold())
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         for _album, album_tracks in _itunes_artist_song_album_candidates(cleaned, opts, cancel=cancel):
             tracks.extend(album_tracks)
@@ -255,7 +254,7 @@ def identify_album(tagged: list[tuple[Path, dict]], opts,
     """Exact lookup by embedded identifiers (ISRC, MusicBrainz ID, barcode) in
     the enabled sources that support it. Returns `(source, album, tracks, via)`."""
     for source in opts.sources:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         lookup = _capability(source, "by_identifiers")
         hit = lookup(tagged, opts, cancel) if lookup else None
@@ -275,7 +274,7 @@ def _encyclopedia_resolve(raw_album: str, raw_artist: str,
         return None
     if has_cjk(raw_album) and has_cjk(raw_artist):
         return None
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
 
     candidates = _encyc.find_artist_candidates(raw_artist, cancel=cancel)
@@ -300,7 +299,7 @@ def _encyclopedia_resolve(raw_album: str, raw_artist: str,
     # discography; pick the global best.
     best = None  # (artist_rec, album_rec, score, cn_name)
     for artist in candidates:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         for alb in _encyc.artist_albums(artist, cancel=cancel):
             cand_names = [alb.get("name") or ""] + (alb.get("aliases") or [])
@@ -331,21 +330,7 @@ def _encyclopedia_resolve(raw_album: str, raw_artist: str,
 
 
 def _most_common_value(values: list[str], ignore_generic: bool = False) -> str:
-    counts: Counter[str] = Counter()
-    first_seen: dict[str, str] = {}
-    for raw in values:
-        v = (raw or "").strip()
-        if not v:
-            continue
-        low = v.casefold()
-        if ignore_generic and low in _GENERIC_ARTISTS:
-            continue
-        counts[low] += 1
-        first_seen.setdefault(low, v)
-    if not counts:
-        return ""
-    top_key = counts.most_common(1)[0][0]
-    return first_seen[top_key]
+    return most_common_name(values, ignore_generic)[0]
 
 
 def _parse_folder_album_artist(folder: Path | None) -> tuple[str, str]:
@@ -408,7 +393,7 @@ def resolve_artist_chinese(
     offline = lookup_artist_alias(raw, opts.simplified)
     if offline:
         return offline
-    if opts.use_encyclopedia and not (cancel is not None and cancel.is_set()):
+    if opts.use_encyclopedia and not cancelled(cancel):
         rec = _encyc.find_artist(raw, cancel=cancel)
         if rec and rec.get("cn_name"):
             return to_zh_cn(rec["cn_name"], opts.simplified)
@@ -435,7 +420,7 @@ def artist_catalog_tracks(
             tracks.append(trk)
 
     for source in opts.sources:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         fetch = _capability(source, "artist_tracks")
         if fetch is None:
@@ -461,7 +446,7 @@ def resolve_album_two_stage(
     raw_album, raw_artist = _raw_album_artist_from_tagged(tagged, folder=folder, artist_hint=artist_hint)
     if not raw_album and not raw_artist:
         return None
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
 
     target = len(tagged)
@@ -488,7 +473,7 @@ def resolve_album_two_stage(
                       raw_artist, raw_album, cn_artist, cn_album))
     else:
         encyc_match = _encyclopedia_resolve(raw_album, raw_artist, opts, cancel=cancel)
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     if encyc_match:
         cn_album = encyc_match["cn_album"]
@@ -503,7 +488,7 @@ def resolve_album_two_stage(
         # Stage 1: iTunes-translate fallback (only pre-run when iTunes is primary)
         itunes_match = itunes_translate_album(cn_album, cn_artist, target, opts, cancel=cancel)
         itunes_tried_same = True
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         if itunes_match:
             cn_album = itunes_match["album_name"]
@@ -517,7 +502,7 @@ def resolve_album_two_stage(
     query = AlbumQuery(raw_album, raw_artist, cn_album, cn_artist, target, tagged,
                        ext_rg_id=ext_rg_id, itunes_match=itunes_match, itunes_tried=itunes_tried_same)
     for source in opts.sources:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         resolve = _capability(source, "resolve")
         hit = resolve(query, opts, cancel) if resolve else None
@@ -529,22 +514,6 @@ def resolve_album_two_stage(
 
 
 # ---------- iTunes artist-catalog candidates ---------- #
-
-def _candidate_from_album(album: dict, tracks: list[dict], via: str, score: float) -> Candidate:
-    return Candidate(
-        source=album.get("source", "itunes"),
-        album_id=str(album.get("id", "")),
-        name=album.get("name", ""),
-        artist=album.get("artist_name", ""),
-        track_count=len(tracks) or (album.get("track_count") or 0),
-        tracks=sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0)),
-        via=via,
-        score=score,
-        artwork_url=album.get("artwork_url", ""),
-        release_date=album.get("release_date", ""),
-        storefront=album.get("storefront", ""),
-    )
-
 
 def _candidate_local_terms(tagged: list[tuple[Path, dict]], folder: Path) -> list[str]:
     terms: list[str] = [folder.name]
@@ -655,7 +624,7 @@ def itunes_artist_catalog_candidates(
     lookups (pre-ranked to cap detail fetches)."""
     if "itunes" not in opts.sources:
         return []
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return []
 
     _, raw_artist = _raw_album_artist_from_tagged(tagged, folder=folder, artist_hint=artist_hint)
@@ -668,10 +637,10 @@ def itunes_artist_catalog_candidates(
     if not song_groups and artist_query != raw_artist:
         song_groups = _itunes_artist_song_album_candidates(raw_artist, opts, cancel=cancel)
     for album, tracks, score in _rank_artist_catalog_candidates(tagged, folder, song_groups):
-        out.append(_candidate_from_album(album, tracks, "artist-catalog", score))
+        out.append(Candidate.from_album(album, tracks, "artist-catalog", score, source="itunes"))
     if out:
         return out
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return []
 
     raw_albums = _itunes_lookup_artist_albums(artist_query, opts, cancel=cancel)
@@ -679,7 +648,7 @@ def itunes_artist_catalog_candidates(
         raw_albums = _itunes_lookup_artist_albums(raw_artist, opts, cancel=cancel)
     detail_candidates: list[tuple[dict, list[dict]]] = []
     for raw_album in _pre_rank_raw_albums(raw_albums, tagged, folder):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         album_id = str(raw_album.get("collectionId", ""))
         if not album_id:
@@ -692,7 +661,7 @@ def itunes_artist_catalog_candidates(
             break
 
     for album, tracks, score in _rank_artist_catalog_candidates(tagged, folder, detail_candidates):
-        out.append(_candidate_from_album(album, tracks, "artist-catalog", score))
+        out.append(Candidate.from_album(album, tracks, "artist-catalog", score, source="itunes"))
     return out
 
 
@@ -706,14 +675,14 @@ def search_candidates(album: str, artist: str, local_count: int, opts,
     artist = (artist or "").strip()
     if not album and not artist:
         return []
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return []
 
     all_candidates: list[Candidate] = []
     sources = tuple(opts.sources)
 
     for source in sources:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         search = _capability(source, "candidates")
         if search:
@@ -764,7 +733,7 @@ def _search_itunes_candidates(album: str, artist: str, local_count: int, opts,
             candidates.append(make_candidate(a, "direct", score))
 
     # Phase B: artist→albums + name/count match.
-    if artist and not (cancel is not None and cancel.is_set()):
+    if artist and not cancelled(cancel):
         artist_albums = _itunes_lookup_artist_albums(artist, opts, cancel=cancel)
         for a in artist_albums:
             aid = str(a.get("collectionId", ""))
@@ -782,7 +751,7 @@ def _search_itunes_candidates(album: str, artist: str, local_count: int, opts,
     candidates.sort(key=lambda c: c.score, reverse=True)
     candidates = candidates[:6]
     for c in candidates:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         _, tracks = itunes_album_detail(c.album_id, opts, cancel=cancel)
         c.tracks = tracks

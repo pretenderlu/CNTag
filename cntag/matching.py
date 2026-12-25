@@ -6,8 +6,8 @@ import threading
 from collections import Counter
 from pathlib import Path
 
-from .http import cancellable_sleep, requests_sent
-from .models import AlbumGroup, Candidate, Row, TaggedFile, Track
+from .http import cancellable_sleep, cancelled, requests_sent
+from .models import AlbumGroup, Candidate, Row, TaggedFile, Track, track_order
 from .tags import TAG_FIELDS
 from .textutil import (
     artists_match,
@@ -145,6 +145,14 @@ def row_has_changes(row: Row) -> bool:
         if new_v and new_v != (row.get(f"old_{f}") or "").strip():
             return True
     return False
+
+
+def auto_check(row: Row, threshold: float) -> bool:
+    """Whether a row is checked without the user: confident enough,
+    proposing Chinese, and changing something in the file."""
+    return bool(row.confidence >= threshold
+                and (has_cjk(row.new_title) or has_cjk(row.new_artist))
+                and row_has_changes(row))
 
 
 def build_row(path: Path, old: dict, new: dict, *, apply: bool,
@@ -453,7 +461,7 @@ def _assign_tracks_unique(
                 path.name.lower())
 
     sorted_files = sorted(tagged, key=disc_key)
-    sorted_tracks = sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0))
+    sorted_tracks = sorted(tracks, key=track_order)
     pos_map = {}
     if len(sorted_files) == len(sorted_tracks):
         pos_map = {sorted_files[i][0]: sorted_tracks[i] for i in range(len(sorted_files))}
@@ -562,12 +570,11 @@ def build_rows(group: AlbumGroup, tagged: list[TaggedFile], candidate: Candidate
         conf = _method_confidence(method, base_confidence)
         if not album_trusted and method not in _CORROBORATED_METHODS:
             conf = min(conf, base_confidence)
-        result_cn = has_cjk(new["title"]) or has_cjk(new["artist"])
         row = build_row(path, tags, new,
                         apply=False, confidence=conf,
                         source=source, external_id=track.get("id", ""),
                         method=method, track=track, multi_disc=multi_disc)
-        row.apply = bool(conf >= opts.threshold and result_cn and row_has_changes(row))
+        row.apply = auto_check(row, opts.threshold)
         rows.append(row)
     return rows
 
@@ -660,7 +667,7 @@ def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
 
     rows = []
     for path, old in tagged:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         sent_before = requests_sent()
         already_cn = has_cjk(old.get("title", "")) and has_cjk(old.get("artist", ""))
@@ -681,7 +688,7 @@ def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
         best_score = 0.0
         used_source = ""
         for source in opts.sources:
-            if cancel is not None and cancel.is_set():
+            if cancelled(cancel):
                 break
             songs = search_songs(source, query, opts, cancel=cancel)
             cand, score = find_top_song(
@@ -696,7 +703,7 @@ def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
             if best_score > UNCONFIRMED_CONFIDENCE:
                 break
 
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
 
         new = empty_new_tags()
@@ -709,13 +716,12 @@ def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
             new["albumartist"] = best.get("album_artist_name", "") or best.get("artist_name", "")
             new["genre"] = _pick_genre(old, best)
 
-        result_cn = best and (has_cjk(new["title"]) or has_cjk(new["artist"]))
         method = "per-track" if best else "no-match"
         row = build_row(path, old, new,
                         apply=False, confidence=best_score,
                         source=used_source, external_id=ext_id, method=method,
                         track=best)
-        row.apply = bool(best and best_score >= opts.threshold and result_cn and row_has_changes(row))
+        row.apply = auto_check(row, opts.threshold)   # never without a hit: no hit, no Chinese
         rows.append(row)
         # Be gentle between searches, but only when one actually went out:
         # answers from the cache cost the services nothing.
@@ -751,8 +757,7 @@ def _keep_album_identity(rows: list[Row], opts) -> None:
             if consensus is None or (r["new_album"], r["new_albumartist"]) != consensus:
                 r["new_tracknumber"] = r["new_discnumber"] = ""
             r["new_album"], r["new_albumartist"] = consensus or ("", "")
-            result_cn = has_cjk(r["new_title"]) or has_cjk(r["new_artist"])
-            r.apply = bool(r.confidence >= opts.threshold and result_cn and row_has_changes(r))
+            r.apply = auto_check(r, opts.threshold)
 
 
 def rows_status(rows: list[Row]) -> str:

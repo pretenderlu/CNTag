@@ -17,7 +17,7 @@ import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import Cooldown, cancellable_sleep, http_session, note_failure
+from .http import Cooldown, cancellable_sleep, cancelled, http_session, note_failure
 from .matching import duration_match_ratio
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
@@ -64,7 +64,7 @@ def _throttle(cancel: threading.Event | None = None) -> bool:
         wait = _DISCOGS_MIN_INTERVAL - (time.time() - _last_request)
         if wait > 0 and cancellable_sleep(wait, cancel):
             return True
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return True
         _last_request = time.time()
     return False
@@ -72,7 +72,7 @@ def _throttle(cancel: threading.Event | None = None) -> bool:
 
 def _discogs_get(path: str, params: dict | None = None, *,
                  cancel: threading.Event | None = None) -> dict | None:
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     p = dict(params or {})
     ck = f"{path}:{json.dumps(p, ensure_ascii=False, sort_keys=True)}"
@@ -90,7 +90,7 @@ def _discogs_get(path: str, params: dict | None = None, *,
         return None
 
     for attempt in range(2):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         try:
             r = http_session().get(f"{DISCOGS_API_BASE}/{path}", params=p, headers=_headers(), timeout=10)
@@ -321,7 +321,7 @@ def discogs_resolve_by_barcode(
     best_pair = None
     best_score = -1.0
     for r in results[:3]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         rid = str(r.get("id") or "")
         if not rid:
@@ -368,7 +368,7 @@ def discogs_resolve_album(
     best_out = None
     best_total = -1.0
     for base_sc, r in ranked[:3]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         rid = str(r.get("id") or "")
         if not rid:
@@ -406,7 +406,7 @@ def discogs_search_candidates(
     ranked = _rank_search_results(results, album, cn_artist)
     out: list[Candidate] = []
     for sc, r in ranked[:limit]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         rid = str(r.get("id") or "")
         if not rid:
@@ -414,17 +414,5 @@ def discogs_search_candidates(
         alb, trks = discogs_album_detail(rid, opts, cancel=cancel, artwork_hint=r.get("cover_image") or "")
         if not alb or not trks:
             continue
-        out.append(Candidate(
-            source="discogs",
-            album_id=alb["id"],
-            name=alb["name"],
-            artist=alb["artist_name"],
-            track_count=len(trks),
-            tracks=sorted(trks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0)),
-            via="discogs-release",
-            score=round(sc, 3),
-            artwork_url=alb.get("artwork_url", ""),
-            release_date=alb.get("release_date", ""),
-            storefront=alb.get("storefront", ""),
-        ))
+        out.append(Candidate.from_album(alb, trks, "discogs-release", round(sc, 3), source="discogs"))
     return out

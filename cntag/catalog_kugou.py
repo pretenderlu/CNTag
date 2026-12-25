@@ -14,7 +14,7 @@ import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import Cooldown, cancellable_sleep, http_session, note_failure
+from .http import Cooldown, cancellable_sleep, cancelled, http_session, note_failure
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
 from .textutil import artists_match, has_cjk, name_match_score, parse_int, to_zh_cn
@@ -54,7 +54,7 @@ def _split_filename(filename: str, fallback_artist: str = "") -> tuple[str, str]
 
 
 def _kugou_get(url: str, params: dict, *, cancel: threading.Event | None = None) -> dict | None:
-    if cancel is not None and cancel.is_set():
+    if cancelled(cancel):
         return None
     endpoint = url.rsplit("/v3/", 1)[-1]
     ck = f"{endpoint}:{json.dumps(params, ensure_ascii=False, sort_keys=True)}"
@@ -67,7 +67,7 @@ def _kugou_get(url: str, params: dict, *, cancel: threading.Event | None = None)
         return None
 
     for attempt in range(2):
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             return None
         try:
             r = http_session().get(url, params=params, headers=_headers(), timeout=8)
@@ -311,24 +311,12 @@ def kugou_search_candidates(
     )
     out: list[Candidate] = []
     for sc, _i, alb_hint in scored[:limit]:
-        if cancel is not None and cancel.is_set():
+        if cancelled(cancel):
             break
         alb, tracks = kugou_album_detail(alb_hint["id"], opts, cancel=cancel, album_hint=alb_hint)
         if not alb or not tracks:
             continue
-        out.append(Candidate(
-            source="kugou",
-            album_id=alb["id"],
-            name=alb["name"],
-            artist=alb["artist_name"],
-            track_count=len(tracks),
-            tracks=sorted(tracks, key=lambda t: (t.get("cd") or 1, t.get("no") or 0)),
-            via="kugou-search",
-            score=round(sc, 3),
-            artwork_url=alb.get("artwork_url", ""),
-            release_date=alb.get("release_date", ""),
-            storefront="cn",
-        ))
+        out.append(Candidate.from_album(alb, tracks, "kugou-search", round(sc, 3), source="kugou"))
     return out
 
 
@@ -342,7 +330,7 @@ def kugou_artist_catalog_tracks(
     seen: set[str] = set()
     for q in artist_queries:
         cleaned = (q or "").strip()
-        if not cleaned or (cancel is not None and cancel.is_set()):
+        if not cleaned or cancelled(cancel):
             continue
         for trk in kugou_search_songs(cleaned, opts, cancel=cancel, limit=50):
             if artists_match(cleaned, trk.get("artist_name", "")) is False:

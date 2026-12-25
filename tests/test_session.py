@@ -21,6 +21,11 @@ def make_result(folder: Path, names=("01.flac", "02.flac"), status="matched", **
     return result
 
 
+def save(library: Path, results: list[AlbumResult]) -> None:
+    """Save the way the app does: snapshots taken first, then written."""
+    session.write_session(library, [session.snapshot_result(r) for r in results])
+
+
 class SessionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -36,7 +41,7 @@ class SessionTests(unittest.TestCase):
                              candidates=[other, chosen], chosen=chosen)
         result.group.disc_of = {result.group.files[0]: 2}
         result.group.artist_hint = "Jay Chou"
-        session.save_session(self.library, [result])
+        save(self.library, [result])
 
         loaded = session.load_session(self.library)
         self.assertEqual(len(loaded), 1)
@@ -54,15 +59,15 @@ class SessionTests(unittest.TestCase):
         extras = [Candidate(source="itunes", album_id=str(i), name="x", artist="y", track_count=1)
                   for i in range(2, 6)]
         result = make_result(self.library / "a", candidates=[chosen, *extras], chosen=chosen)
-        data = session.result_to_dict(result)
-        self.assertEqual([c["album_id"] for c in data["candidates"]], ["1"])
+        data = session.snapshot_result(result)
+        self.assertEqual([c.album_id for c in data["candidates"]], ["1"])
         self.assertEqual(data["chosen"], 0)
 
     def test_results_whose_files_changed_are_dropped(self):
         kept = make_result(self.library / "kept")
         changed = make_result(self.library / "changed")
         removed = make_result(self.library / "removed")
-        session.save_session(self.library, [kept, changed, removed])
+        save(self.library, [kept, changed, removed])
 
         make_file(changed.group.files[0], b"retagged elsewhere")
         removed.group.files[1].unlink()
@@ -88,7 +93,7 @@ class SessionTests(unittest.TestCase):
 
     def test_each_library_has_its_own_session(self):
         other = Path(self.tmp.name) / "other"
-        session.save_session(self.library, [make_result(self.library / "a")])
+        save(self.library, [make_result(self.library / "a")])
         self.assertEqual(session.load_session(other), [])
         self.assertNotEqual(session.session_path(self.library), session.session_path(other))
 
