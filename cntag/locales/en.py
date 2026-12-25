@@ -20,6 +20,8 @@ EN = {
     "正在下载更新 · {0:.0%}": "Downloading update · {0:.0%}",
     "已下载 {0:.1f} MB": "Downloaded {0:.1f} MB",
     "更新包校验完成，正在安装…": "Update verified, installing…",
+    "请等待当前操作完成后再安装更新。": "Please wait for the current operation to finish before installing the update.",
+    "更新已下载，当前操作完成后点击圆点安装": "Update downloaded. Click the dot to install it once the current operation finishes.",
     "更新包校验失败，已阻止安装。": "The update failed verification and was not installed.",
     "更新包下载不完整，请重试。": "The update download is incomplete. Please try again.",
     "该版本没有可自动安装的 Windows 安装包。": "This release has no Windows installer for automatic updates.",

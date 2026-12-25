@@ -14,7 +14,7 @@ from ..i18n import tr
 from ..library import expand_album_groups, group_albums
 from ..models import AlbumGroup
 from ..scanner import scan_album
-from ..session import files_signature, plan_incremental
+from ..session import files_signature, is_current, plan_incremental
 from ..tags import clear_read_cache
 from .common import DANGER, MUTED, SUCCESS
 
@@ -183,6 +183,7 @@ class LibraryMixin:
             if not self.library_path:
                 return
         previous = list(self.albums) if incremental else []
+        self._scan_previous = previous
         if not incremental:
             clear_read_cache()
         self.scanning = True
@@ -280,8 +281,16 @@ class LibraryMixin:
         self.album_count_var.set(tr("{0} / {1} 张专辑", done, total))
         self._update_apply_count()
 
-    def _finish_scan(self) -> None:
+    def _finish_scan(self, failed: bool = False) -> None:
         canceled = bool(self.scan_cancel and self.scan_cancel.is_set())
+        if canceled or failed:
+            # Results from before an incremental scan that it never got to
+            # are still good, as long as their files haven't changed.
+            unreached = [r for r in self._results_to_save()[len(self.albums):] if is_current(r)]
+            if unreached:
+                self.albums.extend(unreached)
+                self._refilter_albums()
+        self._scan_previous = []
         self.scanning = False
         self.progress.pack_forget()
         self.scan_button.configure(text=tr("开始扫描"))
@@ -308,7 +317,7 @@ class LibraryMixin:
         self._save_session_async()
 
     def _scan_failed(self, exc) -> None:
-        self._finish_scan()
+        self._finish_scan(failed=True)
         self.status_var.set(tr("扫描出错：{0}", exc))
 
     # ------------------------------------------------------------- album list
@@ -519,8 +528,13 @@ class LibraryMixin:
         if not selection:
             return
         index = int(selection[0])
-        self.selected_index = index
         result = self.albums[index]
+        if index == self.selected_index and result is self._current_result:
+            # Tk repeats the event whenever the selection is set again, even to
+            # the same album (refiltering on each key in the filter box, F6).
+            # Showing it again would throw away the candidate preview on screen.
+            return
+        self.selected_index = index
         match = ""
         if result.chosen is not None:
             match = f" · {result.chosen.artist} / {result.chosen.name}"

@@ -196,7 +196,10 @@ def _mb_find_artist(name: str, cancel: threading.Event | None = None) -> dict | 
         "country": best.get("country"),
         "score": best.get("score", 0),
     }
-    _cache.set("mb_artist", cache_key, record)
+    # Without the full alias list the Chinese name may be missing: use the
+    # record for now, but don't remember one built on a failed request.
+    if detail is not None:
+        _cache.set("mb_artist", cache_key, record)
     return record
 
 

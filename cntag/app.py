@@ -79,6 +79,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         self.latest_release_url = LATEST_RELEASE_URL
         self.latest_update = None
         self.updating = False
+        self._downloaded_installer = None   # an update downloaded while busy, installed on the next click
         self.update_dialog = None
         self._ui_queue: queue.SimpleQueue = queue.SimpleQueue()
         self.library_var = tk.StringVar(value=tr("尚未选择音乐库文件夹"))

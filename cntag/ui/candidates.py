@@ -102,6 +102,7 @@ class CandidatesMixin:
         self._current_candidates: list = []
         self._candidate_request = 0
         self._preview_request = 0
+        self._search_request = 0
 
     # -------------------------------------------------------------- display
 
@@ -335,15 +336,21 @@ class CandidatesMixin:
         result = self._current_result
         local_count = len(result.group.files)
         request = self._candidate_request = self._candidate_request + 1
+        # The button belongs to the latest search, whatever happened to the
+        # album view meanwhile (another album shown, a candidate used).
+        search = self._search_request = self._search_request + 1
         opts = self.scan_options()
         self.search_button.configure(text=tr("搜索中…"))
+
+        def search_ended() -> None:
+            if search == self._search_request:
+                self.search_button.configure(text=tr("搜索"))
 
         def work():
             return search_candidates(album, artist, local_count, opts)
 
         def done(candidates):
-            if request == self._candidate_request:
-                self.search_button.configure(text=tr("搜索"))
+            search_ended()
             if request != self._candidate_request or self._current_result is not result:
                 return  # stale: another album/search superseded this one
             found = list(candidates or [])
@@ -359,8 +366,7 @@ class CandidatesMixin:
                 self._refresh_album_row(self.selected_index)
 
         def failed(exc):
-            if request == self._candidate_request:
-                self.search_button.configure(text=tr("搜索"))
+            search_ended()
             self.status_var.set(tr("搜索失败：{0}", exc))
 
         self._run_async(work, done, failed)

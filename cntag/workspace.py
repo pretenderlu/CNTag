@@ -150,8 +150,11 @@ class Workspace:
 
     @staticmethod
     def passes_threshold(row: Row, threshold: float) -> bool:
+        """Whether the row is checked automatically at `threshold`: confident
+        enough, proposing Chinese, and changing something in the file."""
         return bool(row.confidence >= threshold
-                    and (has_cjk(row.new_title) or has_cjk(row.new_artist)))
+                    and (has_cjk(row.new_title) or has_cjk(row.new_artist))
+                    and row_has_changes(row))
 
     def recheck_threshold(self, threshold: float) -> int:
         """Apply a changed threshold to every album that was matched
@@ -165,7 +168,7 @@ class Workspace:
             for row in result.rows:
                 if row.manual:
                     continue
-                value = self.passes_threshold(row, threshold) and row_has_changes(row)
+                value = self.passes_threshold(row, threshold)
                 if row.apply != value:
                     row.apply = value
                     changed += 1

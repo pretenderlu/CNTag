@@ -237,6 +237,44 @@ class UITests(unittest.TestCase):
         self.assertEqual(result.candidates, [])
         self.assertEqual(len(result2.candidates), 1)
 
+    def test_search_button_recovers_when_the_album_changes_mid_search(self):
+        import threading
+
+        first, second = make_result(), make_result()
+        self.app.albums = [first, second]
+        self.app._show_album(first)
+        release = threading.Event()
+
+        def slow_search(*_args):
+            release.wait(5)
+            return []
+
+        with patch("cntag.ui.candidates.search_candidates", side_effect=slow_search):
+            self.app.search_album_var.set("a")
+            self.app._manual_search()
+            self.assertEqual(self.app.search_button.cget("text"), "搜索中…")
+            self.app._show_album(second)            # the user moves on while it runs
+            release.set()
+            deadline = time.time() + 5
+            while self.app.search_button.cget("text") != "搜索" and time.time() < deadline:
+                self.pump(2)
+        self.assertEqual(self.app.search_button.cget("text"), "搜索")
+
+    def test_refiltering_does_not_reload_the_album_on_screen(self):
+        self.app.albums = [make_result(rows=[make_row()]), make_result(rows=[make_row()])]
+        self.app._refilter_albums()
+        self.app.album_tree.selection_set("1")
+        self.pump(3)
+        self.assertEqual(self.app.selected_index, 1)
+        with patch.object(self.app, "_show_album", wraps=self.app._show_album) as show:
+            self.app.library_filter_var.set("")       # typing in the filter box refilters the list
+            self.app._refilter_albums()
+            self.pump(5)
+            show.assert_not_called()
+            self.app.album_tree.selection_set("0")     # a different album is still shown
+            self.pump(3)
+            show.assert_called_once()
+
     # ---------------------------------------------------------------- apply
 
     def test_apply_updates_paths_and_marks_applied(self):
@@ -565,6 +603,35 @@ class UITests(unittest.TestCase):
             self.assertEqual(len(self.app.albums), 3)
             self.assertIn("沿用", self.app.status_var.get())
 
+    def test_saving_during_an_incremental_scan_keeps_results_it_has_not_reached(self):
+        from cntag.session import load_session
+
+        with tempfile.TemporaryDirectory() as tmp:
+            first, second = self.library_with_albums(tmp, ["a", "b"])
+            self.app.library_path = tmp
+            # The scan has handed back the first album so far.
+            self.app.scanning = True
+            self.app._scan_previous = [first, second]
+            self.app.albums = [first]
+            self.app._mark_session_dirty()
+            self.app._save_session_now()
+            self.assertEqual([r.group.folder.name for r in load_session(Path(tmp))], ["a", "b"])
+
+            # Canceled or failed before getting to it: the second album comes back on screen.
+            self.app._finish_scan(failed=True)
+            self.assertEqual(self.app.albums, [first, second])
+            self.assertEqual(self.app._scan_previous, [])
+
+    def test_a_completed_scan_does_not_bring_back_results_it_dropped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            first, dropped = self.library_with_albums(tmp, ["a", "dropped"])
+            self.app.library_path = tmp
+            self.app.scanning = True
+            self.app._scan_previous = [first, dropped]
+            self.app.albums = [first]
+            self.app._finish_scan()
+            self.assertEqual(self.app.albums, [first])
+
     def test_scan_request_asks_before_touching_existing_results(self):
         self.app.albums = [make_result("matched")]
         with tempfile.TemporaryDirectory() as tmp:
@@ -766,6 +833,24 @@ class UITests(unittest.TestCase):
         self.assertFalse(applied_row["apply"])                    # already written
         self.assertIn("2", self.app.status_var.get())
 
+    def test_typed_threshold_is_kept_within_the_offered_range(self):
+        for typed, used in (("5", 0.95), ("0.1", 0.3), ("abc", 0.6), ("nan", 0.6), ("0.75", 0.75)):
+            self.app.threshold_var.set(typed)
+            self.app._options_changed()
+            self.assertEqual(self.app._threshold(), used)
+            self.assertEqual(self.app.threshold_var.get(), f"{used:.2f}")
+
+    def test_high_confidence_button_leaves_rows_without_changes_unchecked(self):
+        unchanged = make_row(conf=0.9, apply=False)
+        for field in ("title", "artist", "album"):
+            unchanged[f"old_{field}"] = unchanged[f"new_{field}"]   # nothing to write
+        changed = make_row(conf=0.9, apply=False)
+        result = make_result(rows=[unchanged, changed])
+        self.app.albums = [result]
+        self.app._show_rows(result)
+        self.app._select_high_confidence()
+        self.assertEqual([unchanged.apply, changed.apply], [False, True])
+
     def test_albums_that_could_not_be_looked_up_are_listed_for_retry(self):
         from cntag.ui.library import filter_names
 
@@ -790,6 +875,39 @@ class UITests(unittest.TestCase):
         row = make_row()
         row["match_method"] = "title-pinyin"
         self.assertEqual(self.app._row_values(row, set())[-1], "标题")
+
+    # ------------------------------------------------------------- updates
+
+    def test_update_is_not_installed_while_files_are_being_written(self):
+        from types import SimpleNamespace
+
+        with tempfile.TemporaryDirectory() as tmp:
+            installer = Path(tmp) / "CNTagSetup.exe"
+            installer.write_bytes(b"installer")
+            self.app.latest_update = SimpleNamespace(download_url="https://example.invalid/setup.exe")
+            self.app.applying = True
+            with patch("cntag.ui.updates.messagebox.showwarning") as warn, \
+                 patch.object(self.app, "_show_update_dialog") as dialog:
+                self.app._start_update_download()
+            warn.assert_called_once()
+            dialog.assert_not_called()
+
+            # The download finishes while a write is still going: keep the installer for later.
+            with patch("cntag.ui.updates.subprocess.Popen") as popen:
+                self.app._install_update(installer)
+            popen.assert_not_called()
+            self.assertTrue(self.app.root.winfo_exists())
+            self.assertIn("点击圆点安装", self.app.status_var.get())
+
+            # Once the write is done, the next click installs it, saving the session first.
+            self.app.applying = False
+            order = []
+            with patch("cntag.ui.updates.subprocess.Popen", side_effect=lambda *a, **k: order.append("install")), \
+                 patch.object(self.app, "_save_session_now", side_effect=lambda: order.append("save")), \
+                 patch.object(self.app, "_show_update_dialog") as dialog:
+                self.app._start_update_download()
+            dialog.assert_not_called()
+            self.assertEqual(order, ["save", "install"])
 
 
 if __name__ == "__main__":

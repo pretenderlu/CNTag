@@ -48,6 +48,15 @@ class UpdateMixin:
         info = self.latest_update
         if not info:
             return
+        if self.scanning or self.applying:
+            messagebox.showwarning(
+                tr("自动更新"), tr("请等待当前操作完成后再安装更新。"), parent=self.root
+            )
+            return
+        installer = self._downloaded_installer
+        if installer is not None and installer.is_file():
+            self._install_update(installer)   # downloaded while a scan or a write was running
+            return
         self._show_update_dialog(info)
 
     def _show_update_dialog(self, info) -> None:
@@ -141,8 +150,16 @@ class UpdateMixin:
 
     def _install_update(self, installer: Path) -> None:
         self.updating = False
+        if self.scanning or self.applying:
+            # Installing closes the app, which would cut the scan or the write short.
+            self._downloaded_installer = installer
+            self.status_var.set(tr("更新已下载，当前操作完成后点击圆点安装"))
+            return
+        self._downloaded_installer = None
         self.status_var.set(tr("更新包校验完成，正在安装…"))
+        # Save before the installer starts: it may close the app on its own.
         self._save_settings()
+        self._save_session_now()
         try:
             subprocess.Popen(
                 [str(installer), "/VERYSILENT", "/NORESTART", "/SUPPRESSMSGBOXES"],
@@ -151,6 +168,7 @@ class UpdateMixin:
         except OSError as exc:
             self._update_failed(exc)
             return
+        self._cancel_timers()
         self.root.destroy()
 
     def _update_failed(self, error: Exception) -> None:

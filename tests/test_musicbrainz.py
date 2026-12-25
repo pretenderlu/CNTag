@@ -178,6 +178,25 @@ class MusicBrainzCatalogTests(unittest.TestCase):
         encyclopedia._mb_artist_albums("artist-x")
         self.assertEqual(mb_get.call_count, calls)
 
+    @patch("cntag.encyclopedia._mb_get")
+    def test_artist_is_not_remembered_when_its_alias_request_failed(self, mb_get):
+        from cntag import encyclopedia
+
+        search = {"artists": [{"id": "art-cyn", "name": "Cyndi Wang", "score": 100, "aliases": []}]}
+        detail = {"aliases": [{"name": "王心凌", "locale": "zh_TW", "primary": True}]}
+        answers = {"artist": search, "artist/art-cyn": None}   # the alias request fails (503 / timeout)
+        mb_get.side_effect = lambda path, params, cancel=None: answers[path]
+
+        first = encyclopedia._mb_find_artist("Cyndi Wang")
+        self.assertIsNone(first["cn_name"])
+        answers["artist/art-cyn"] = detail
+        second = encyclopedia._mb_find_artist("Cyndi Wang")
+        self.assertEqual(second["cn_name"], "王心凌")
+        # Once both requests went through, the record is cached.
+        calls = mb_get.call_count
+        encyclopedia._mb_find_artist("Cyndi Wang")
+        self.assertEqual(mb_get.call_count, calls)
+
     @patch("cntag.encyclopedia._mb_find_artist", return_value={"id": "artist-y", "cn_name": "周杰倫"})
     @patch("cntag.encyclopedia._mb_get")
     def test_failed_recording_catalog_request_is_not_cached(self, mb_get, _find):

@@ -58,10 +58,9 @@ def _reset_state() -> None:
 
 
 def _throttle(cancel: threading.Event | None = None) -> bool:
+    """Wait for this request's turn. Returns True if canceled."""
     global _last_request
     with _throttle_lock:
-        if _cooldown.active():
-            return True
         wait = _DISCOGS_MIN_INTERVAL - (time.time() - _last_request)
         if wait > 0 and cancellable_sleep(wait, cancel):
             return True
@@ -86,6 +85,9 @@ def _discogs_get(path: str, params: dict | None = None, *,
         return None
     if _throttle(cancel):
         return None
+    if _cooldown.active():   # another lookup was refused while this one waited its turn
+        note_failure()
+        return None
 
     for attempt in range(2):
         if cancel is not None and cancel.is_set():
@@ -108,7 +110,7 @@ def _discogs_get(path: str, params: dict | None = None, *,
             if isinstance(data, dict):
                 _cache.set("discogs_api", ck, data)
                 return data
-            return None
+            break   # not an answer we can read: the lookup failed, nothing was learned
         except (requests.ConnectionError, requests.Timeout):
             if attempt == 0 and not cancellable_sleep(0.8, cancel):
                 continue

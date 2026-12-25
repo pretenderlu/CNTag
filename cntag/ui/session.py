@@ -14,7 +14,20 @@ class SessionMixin:
     def _init_session(self) -> None:
         self._session_dirty = False
         self._session_saving = False
+        self._scan_previous: list = []   # results an incremental scan started from
         self._autosave_after_id = self.root.after(AUTOSAVE_MS, self._autosave_tick)
+
+    def _results_to_save(self) -> list:
+        """The results on screen plus, while an incremental scan is still
+        handing results back, the ones from before it that it hasn't reached
+        yet: a save in the middle of the scan (the autosave, quitting) must
+        not drop them. Saved results whose files changed since are dropped
+        when the session is loaded."""
+        results = list(self.albums)
+        if self.scanning and self._scan_previous:
+            reached = {str(r.group.folder) for r in results}
+            results.extend(r for r in self._scan_previous if str(r.group.folder) not in reached)
+        return results
 
     def _mark_session_dirty(self) -> None:
         self._session_dirty = True
@@ -33,10 +46,10 @@ class SessionMixin:
         """Write the current results in the background. Nothing is written
         while there are no results, so an interrupted scan can't wipe the
         saved session."""
-        if self._session_saving or not self.library_path or not self.albums:
+        results = self._results_to_save()
+        if self._session_saving or not self.library_path or not results:
             return
         library = Path(self.library_path)
-        results = list(self.albums)
         snapshots = [snapshot_result(result) for result in results]
         self._session_dirty = False
         self._session_saving = True
@@ -55,10 +68,11 @@ class SessionMixin:
 
     def _save_session_now(self) -> None:
         """Synchronous save for shutdown."""
-        if not self._session_dirty or not self.library_path or not self.albums:
+        results = self._results_to_save()
+        if not self._session_dirty or not self.library_path or not results:
             return
         try:
-            write_session(Path(self.library_path), [snapshot_result(r) for r in self.albums])
+            write_session(Path(self.library_path), [snapshot_result(r) for r in results])
             self._session_dirty = False
         except OSError:
             pass

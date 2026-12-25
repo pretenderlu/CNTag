@@ -1,6 +1,7 @@
 """Options bar: catalog priority, country, conversion, encyclopedia, threshold, rename — persisted."""
 from __future__ import annotations
 
+import math
 import tkinter as tk
 from tkinter import ttk
 
@@ -43,11 +44,23 @@ def country_names() -> list[str]:
     return [tr("中国大陆"), tr("中国台湾"), tr("中国香港"), tr("日本"), tr("美国")]
 
 
+THRESHOLD_MIN, THRESHOLD_MAX, THRESHOLD_DEFAULT = 0.3, 0.95, 0.6
+
+
 def _float(value, default: float) -> float:
     try:
         return float(value)
     except (TypeError, ValueError):
         return default
+
+
+def clamp_threshold(value) -> float:
+    """A threshold within the range the spinbox offers; typed-in values
+    outside it (or not numbers at all) are brought back into it."""
+    number = _float(value, THRESHOLD_DEFAULT)
+    if not math.isfinite(number):
+        number = THRESHOLD_DEFAULT
+    return min(max(number, THRESHOLD_MIN), THRESHOLD_MAX)
 
 
 class OptionsMixin:
@@ -74,8 +87,7 @@ class OptionsMixin:
         self.simplified_var = tk.BooleanVar(value=bool(settings.get("simplified", True)))
         self.encyclopedia_var = tk.BooleanVar(value=bool(settings.get("encyclopedia", True)))
         self.skip_chinese_var = tk.BooleanVar(value=bool(settings.get("skip_chinese", False)))
-        threshold = _float(settings.get("threshold"), 0.6)
-        self.threshold_var = tk.StringVar(value=f"{min(max(threshold, 0.3), 0.95):.2f}")
+        self.threshold_var = tk.StringVar(value=f"{clamp_threshold(settings.get('threshold')):.2f}")
         self._applied_threshold = self._threshold()
         self.rename_var = tk.BooleanVar(value=bool(settings.get("rename", False)))
         self.rename_folder_var = tk.BooleanVar(value=bool(settings.get("rename_folder", False)))
@@ -119,7 +131,7 @@ class OptionsMixin:
 
         ttk.Label(inner, text=tr("置信度阈值"), style="Card.TLabel").pack(
             side="left", padx=(self._px(6), self._px(6)))
-        self.threshold_spin = ttk.Spinbox(inner, from_=0.3, to=0.95, increment=0.05,
+        self.threshold_spin = ttk.Spinbox(inner, from_=THRESHOLD_MIN, to=THRESHOLD_MAX, increment=0.05,
                                           textvariable=self.threshold_var, width=5,
                                           command=self._options_changed)
         self.threshold_spin.bind("<FocusOut>", lambda _e: self._options_changed())
@@ -137,6 +149,8 @@ class OptionsMixin:
     def _options_changed(self) -> None:
         self._set_options_state()
         threshold = self._threshold()
+        if _float(self.threshold_var.get(), math.nan) != threshold:
+            self.threshold_var.set(f"{threshold:.2f}")   # show the value actually in use
         if threshold != self._applied_threshold:
             changed = self._recheck_by_threshold()
             if changed:
@@ -151,7 +165,7 @@ class OptionsMixin:
             pass
 
     def _threshold(self) -> float:
-        return _float(self.threshold_var.get(), 0.6)
+        return clamp_threshold(self.threshold_var.get())
 
     def _sources(self) -> tuple[str, ...]:
         try:

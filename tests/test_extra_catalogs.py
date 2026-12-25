@@ -237,6 +237,33 @@ class DiscogsCatalogTests(unittest.TestCase):
         self.assertEqual(cands[0].source, "discogs")
         itunes_search.assert_not_called()
 
+    @patch("cntag.catalog_discogs.http_session")
+    def test_refusal_while_waiting_its_turn_counts_as_not_asked(self, session):
+        from cntag import http
+
+        # Another lookup is refused while this one waits for its slot.
+        def wait_then_refused(cancel=None):
+            catalog_discogs._cooldown.trip()
+            return False
+
+        before = http.failures_noted()
+        with patch("cntag.catalog_discogs._throttle", side_effect=wait_then_refused):
+            self.assertIsNone(catalog_discogs._discogs_get("database/search", {"q": "七里香"}))
+        session.return_value.get.assert_not_called()
+        self.assertEqual(http.failures_noted(), before + 2)   # the refusal, and this lookup
+
+    @patch("cntag.catalog_discogs._throttle", return_value=False)
+    @patch("cntag.catalog_discogs.http_session")
+    def test_unreadable_answer_is_a_failure_and_not_cached(self, session, _thr):
+        from cntag import http
+
+        session.return_value.get.return_value = FakeResp(["not", "a", "dict"])
+        before = http.failures_noted()
+        self.assertIsNone(catalog_discogs._discogs_get("releases/1"))
+        self.assertEqual(http.failures_noted(), before + 1)
+        session.return_value.get.return_value = FakeResp({"id": 1})
+        self.assertEqual(catalog_discogs._discogs_get("releases/1"), {"id": 1})
+
 
 if __name__ == "__main__":
     unittest.main()
