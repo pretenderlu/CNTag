@@ -5,6 +5,8 @@ import tkinter as tk
 from io import BytesIO
 from tkinter import ttk
 
+from PIL import Image, ImageTk
+
 from ..http import http_session
 from ..i18n import tr
 from ..matching import duration_fit
@@ -13,12 +15,6 @@ from ..scanner import candidate_is_weak, load_tagged, rows_for_candidate
 from .common import BORDER, CARD, MUTED
 
 COVER_SIZE = 200
-
-try:
-    from PIL import Image, ImageTk
-    _HAS_PIL = True
-except ImportError:  # pragma: no cover
-    _HAS_PIL = False
 
 
 class CandidatesMixin:
@@ -248,7 +244,7 @@ class CandidatesMixin:
         if url in self._cover_cache:
             self._set_cover(self._cover_cache[url])
             return
-        if url in self._cover_loading or not _HAS_PIL:
+        if url in self._cover_loading:
             return
         self._cover_loading.add(url)
         size = self._px(COVER_SIZE)

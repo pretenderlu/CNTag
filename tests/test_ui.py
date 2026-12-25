@@ -814,7 +814,7 @@ class UITests(unittest.TestCase):
 
     def test_threshold_change_rechecks_rows_the_user_has_not_touched(self):
         auto, manual, low = make_row(conf=0.7), make_row(conf=0.7), make_row(conf=0.4, apply=False)
-        manual["_manual"] = True
+        manual.manual = True
         matched = make_result("matched", rows=[auto, manual, low])
         waiting_row = make_row(conf=0.7, apply=False)
         waiting = make_result("needs_confirm", rows=[waiting_row])

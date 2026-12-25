@@ -654,7 +654,7 @@ def match_single_in_catalog(
 
 def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
                           cancel: threading.Event | None = None,
-                          artist_override: str = "") -> list[dict]:
+                          artist_override: str = "") -> list[Row]:
     """Per-track fallback: search each file's title independently."""
     from .resolve import search_songs
 
@@ -726,14 +726,14 @@ def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
     return rows
 
 
-def _keep_album_identity(rows: list[dict], opts) -> None:
+def _keep_album_identity(rows: list[Row], opts) -> None:
     """Album-folder fallback: each hit comes from whatever release the search
     listed first, so taking every hit's album and track number would split one
     local album across several releases and renumber it. Files that shared an
     album tag keep sharing one: the album most confirmed hits agree on, with
     track numbers only from hits on that album. Without agreement the album,
     album artist and numbers are left alone."""
-    by_old_album: dict[str, list[dict]] = {}
+    by_old_album: dict[str, list[Row]] = {}
     for row in rows:
         if row.match_method == "per-track":
             by_old_album.setdefault((row.get("old_album") or "").strip().casefold(), []).append(row)

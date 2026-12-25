@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, fields
 from functools import lru_cache
 from pathlib import Path
-from typing import ClassVar, NamedTuple, TypedDict
+from typing import NamedTuple, TypedDict
 
 KNOWN_SOURCES = ("musicbrainz", "itunes", "qq", "kugou", "discogs")
 DEFAULT_SOURCES = ("musicbrainz", "itunes")
@@ -62,13 +62,11 @@ class _Record:
     (`row[f"new_{field}"]`) and for data that arrives as plain dicts. Unlike
     a dict, a field that doesn't exist can be neither read nor set."""
     __slots__ = ()
-    _ALIASES: ClassVar[dict[str, str]] = {}
 
     def _field(self, key: str) -> str:
-        name = self._ALIASES.get(key, key)
-        if name not in _field_names(type(self)):
+        if key not in _field_names(type(self)):
             raise KeyError(key)
-        return name
+        return key
 
     def __getitem__(self, key: str):
         return getattr(self, self._field(key))
@@ -77,11 +75,10 @@ class _Record:
         setattr(self, self._field(key), value)
 
     def __contains__(self, key) -> bool:
-        return self._ALIASES.get(key, key) in _field_names(type(self))
+        return key in _field_names(type(self))
 
     def get(self, key: str, default=None):
-        name = self._ALIASES.get(key, key)
-        return getattr(self, name) if name in _field_names(type(self)) else default
+        return getattr(self, key) if key in _field_names(type(self)) else default
 
     def to_dict(self) -> dict:
         return {f.name: getattr(self, f.name) for f in fields(self)}
@@ -93,8 +90,7 @@ class _Record:
         if isinstance(data, cls):
             return data
         names = _field_names(cls)
-        return cls(**{cls._ALIASES.get(k, k): v for k, v in data.items()
-                      if cls._ALIASES.get(k, k) in names})
+        return cls(**{k: v for k, v in data.items() if k in names})
 
 
 @dataclass(slots=True)
@@ -158,8 +154,6 @@ class Row(_Record):
     new_tracknumber: str = ""
     old_discnumber: str = ""
     new_discnumber: str = ""
-
-    _ALIASES: ClassVar[dict[str, str]] = {"_manual": "manual"}   # key older saved sessions use
 
 
 # A local file with what was read from it: the tag fields plus `_duration`,

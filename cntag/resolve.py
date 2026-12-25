@@ -1,7 +1,9 @@
 """Two-stage album resolution and candidate search.
 
-Pipeline: encyclopedia (MusicBrainz/Wikidata) → iTunes translate →
-iTunes lookup, with iTunes artist-catalog candidates as rescues.
+Stage 1 turns the folder's artist and album into Chinese names (offline
+alias table, MusicBrainz/Wikidata, or an iTunes lookup when iTunes comes
+first); stage 2 looks the album up in each enabled source in priority order
+(see SOURCES). iTunes artist-catalog candidates are offered as rescues.
 """
 from __future__ import annotations
 
@@ -265,7 +267,7 @@ def identify_album(tagged: list[tuple[Path, dict]], opts,
 
 # ---------- encyclopedia stage ---------- #
 
-def _encyclopedia_resolve(raw_album: str, raw_artist: str, target_count: int,
+def _encyclopedia_resolve(raw_album: str, raw_artist: str,
                           opts, cancel: threading.Event | None = None) -> dict | None:
     """Stage 0: resolve raw artist/album to canonical Chinese names via
     external knowledge bases (MusicBrainz, with Wikidata as fallback)."""
@@ -485,7 +487,7 @@ def resolve_album_two_stage(
         _emit(log, tr("已翻译：{0} / {1} → {2} / {3}",
                       raw_artist, raw_album, cn_artist, cn_album))
     else:
-        encyc_match = _encyclopedia_resolve(raw_album, raw_artist, target, opts, cancel=cancel)
+        encyc_match = _encyclopedia_resolve(raw_album, raw_artist, opts, cancel=cancel)
     if cancel is not None and cancel.is_set():
         return None
     if encyc_match:
@@ -694,12 +696,12 @@ def itunes_artist_catalog_candidates(
     return out
 
 
-# ---------- manual candidate search (port of /api/itunes-preview) ---------- #
+# ---------- manual candidate search ---------- #
 
 def search_candidates(album: str, artist: str, local_count: int, opts,
                       cancel: threading.Event | None = None) -> list[Candidate]:
-    """Album candidates across enabled catalog sources (MusicBrainz and/or iTunes)
-    for a user-supplied album/artist query, with tracklists filled in."""
+    """Album candidates across the enabled catalog sources for a
+    user-supplied album/artist query, with tracklists filled in."""
     album = (album or "").strip()
     artist = (artist or "").strip()
     if not album and not artist:

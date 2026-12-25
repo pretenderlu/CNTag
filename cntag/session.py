@@ -181,13 +181,6 @@ def load_session(library: Path, only_current: bool = True) -> list[AlbumResult]:
     return results
 
 
-def discard_session(library: Path) -> None:
-    try:
-        session_path(library).unlink(missing_ok=True)
-    except OSError:
-        pass
-
-
 def plan_incremental(groups: list[AlbumGroup],
                      previous: list[AlbumResult]) -> list[AlbumResult | AlbumGroup]:
     """What an incremental scan does with each folder found on disk (`groups`

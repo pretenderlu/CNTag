@@ -299,7 +299,7 @@ def _write_wav(path: Path, new_tags: dict) -> None:
 
 
 def delete_fields(path: Path, fields) -> None:
-    """Remove the given tag fields (used by undo for fields that were absent)."""
+    """Remove the given tag fields."""
     write_tags(path, {f: None for f in fields}, rename=False)
 
 

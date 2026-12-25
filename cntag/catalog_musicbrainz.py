@@ -171,7 +171,6 @@ def _normalize_release(
 
 
 def _score_release_candidate(
-    album: dict,
     tracks: list[dict],
     raw_rel: dict,
     target_count: int,
@@ -399,7 +398,7 @@ def mb_release_group_best_release(
         )
         if not album or not tracks:
             continue
-        score = _score_release_candidate(album, tracks, rel, target_count, tagged=tagged)
+        score = _score_release_candidate(tracks, rel, target_count, tagged=tagged)
         if score > best_score:
             best_score = score
             best_pair = (album, tracks)

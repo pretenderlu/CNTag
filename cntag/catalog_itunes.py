@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import threading
-from dataclasses import replace
 
 import requests
 
@@ -61,12 +60,6 @@ def _itunes_storefronts(opts) -> tuple[str, ...]:
     return tuple(storefronts)
 
 
-def _itunes_opts_for_country(opts, country: str):
-    if (opts.country or "").strip().lower() == country:
-        return opts
-    return replace(opts, country=country)
-
-
 def _dedupe_itunes_results(results: list[dict], key: str) -> list[dict]:
     merged: list[dict] = []
     seen: set[str] = set()
@@ -91,18 +84,16 @@ def _cache_key(url: str, params: dict) -> str:
 
 def _itunes_get_results(url: str, params: dict, *,
                         cancel: threading.Event | None = None,
-                        use_cache: bool = True,
                         respect_cooldown: bool = False) -> list[dict] | None:
     """GET an iTunes Search/Lookup endpoint with SQLite caching, fast rate-limit
     circuit-breaking, and cancellation support. Returns parsed `results` list,
     or None on error/cancel."""
     if cancel is not None and cancel.is_set():
         return None
-    ck = _cache_key(url, params) if use_cache else ""
-    if use_cache:
-        hit, cached = _cache.lookup("itunes_api", ck, _ITUNES_CACHE_TTL, _ITUNES_EMPTY_TTL)
-        if hit and isinstance(cached, list):
-            return cached
+    ck = _cache_key(url, params)
+    hit, cached = _cache.lookup("itunes_api", ck, _ITUNES_CACHE_TTL, _ITUNES_EMPTY_TTL)
+    if hit and isinstance(cached, list):
+        return cached
 
     # Essential lookups wait their turn; the optional ones (extra storefronts)
     # are skipped while the service is refusing requests or the minute's
@@ -126,17 +117,9 @@ def _itunes_get_results(url: str, params: dict, *,
                 break
             r.raise_for_status()
             results = r.json().get("results") or []
-            if use_cache and isinstance(results, list):
+            if isinstance(results, list):
                 _cache.set("itunes_api", ck, results)
             return results
-        except requests.HTTPError as exc:
-            status = exc.response.status_code if exc.response is not None else 0
-            if status in _RETRYABLE_STATUS and attempt == 0 and not cancellable_sleep(1.0, cancel):
-                continue
-            if status in _RATE_LIMIT_STATUS:
-                _cooldown.trip()
-                return None
-            break
         except (requests.ConnectionError, requests.Timeout):
             if attempt == 0 and not cancellable_sleep(0.8, cancel):
                 continue
@@ -155,7 +138,6 @@ def itunes_search_songs(query: str, opts,
     for country in _itunes_storefronts(opts):
         if cancel is not None and cancel.is_set():
             break
-        country_opts = _itunes_opts_for_country(opts, country)
         results = _itunes_get_results(
             ITUNES_SEARCH_URL,
             {
@@ -167,7 +149,7 @@ def itunes_search_songs(query: str, opts,
         if not results:
             continue
         for track in results:
-            item = _itunes_track_to_normalized(track, country_opts)
+            item = _itunes_track_to_normalized(track, opts)
             item["storefront"] = country
             normalized.append(item)
     return _dedupe_itunes_results(normalized, "id")
@@ -206,7 +188,6 @@ def itunes_album_detail(album_id: str, opts,
     for country in _itunes_storefronts(opts):
         if cancel is not None and cancel.is_set():
             return {}, []
-        country_opts = _itunes_opts_for_country(opts, country)
         data = _itunes_get_results(
             ITUNES_LOOKUP_URL,
             {"id": album_id, "country": country, "entity": "song"},
@@ -221,15 +202,15 @@ def itunes_album_detail(album_id: str, opts,
         album = {
             "source": "itunes",
             "id": str(album_raw.get("collectionId", "")),
-            "name": to_zh_cn(album_raw.get("collectionName", ""), country_opts.simplified),
-            "artist_name": to_zh_cn(album_raw.get("artistName", ""), country_opts.simplified),
+            "name": to_zh_cn(album_raw.get("collectionName", ""), opts.simplified),
+            "artist_name": to_zh_cn(album_raw.get("artistName", ""), opts.simplified),
             "track_count": album_raw.get("trackCount") or len(track_raws),
-            "genre": to_zh_cn(album_raw.get("primaryGenreName", ""), country_opts.simplified),
+            "genre": to_zh_cn(album_raw.get("primaryGenreName", ""), opts.simplified),
             "storefront": country,
             "artwork_url": _artwork_url(album_raw),
             "release_date": (album_raw.get("releaseDate") or "")[:10],
         }
-        tracks = [_itunes_track_to_normalized(t, country_opts) for t in track_raws]
+        tracks = [_itunes_track_to_normalized(t, opts) for t in track_raws]
         for track in tracks:
             track["storefront"] = country
         return album, tracks
@@ -311,7 +292,6 @@ def _itunes_artist_song_album_candidates(artist_query: str, opts,
         # Early stop once primary storefronts already yielded a rich Chinese catalog.
         if country not in primary_storefronts and len(groups) >= 8:
             break
-        country_opts = _itunes_opts_for_country(opts, country)
         searches = (
             {"term": artist_query, "country": country, "media": "music",
              "entity": "song", "attribute": "artistTerm", "limit": 200},
@@ -330,7 +310,7 @@ def _itunes_artist_song_album_candidates(artist_query: str, opts,
                     continue
                 if not _itunes_artist_name_matches(artist_query, raw_track.get("artistName", "")):
                     continue
-                track = _itunes_track_to_normalized(raw_track, country_opts)
+                track = _itunes_track_to_normalized(raw_track, opts)
                 track["storefront"] = country
                 album_id = track.get("album_id")
                 track_id = track.get("id")

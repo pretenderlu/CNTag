@@ -11,8 +11,6 @@ from ..tags import NUMBER_FIELDS, TAG_FIELDS, build_track_filename
 from ..textutil import parse_int
 from .common import CARD, MUTED
 
-DISPLAY_FIELDS = ("title", "artist", "album")
-
 
 def _diff(old: str, new: str) -> str:
     if new and new != old:

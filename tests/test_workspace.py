@@ -135,7 +135,7 @@ class RecordTests(unittest.TestCase):
             Row(new_titel="typo")
 
     def test_rows_and_tracks_load_from_saved_dicts(self):
-        r = Row.from_dict({"file": "a", "_manual": True, "apply": True, "left over": 1})
+        r = Row.from_dict({"file": "a", "manual": True, "apply": True, "left over": 1})
         self.assertTrue(r.manual and r.apply)
         self.assertEqual(Row.from_dict(r.to_dict()), r)
         t = Track.from_dict({"id": "t1", "name": "晴天", "no": 3})

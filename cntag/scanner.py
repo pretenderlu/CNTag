@@ -21,7 +21,7 @@ from .matching import (
     rows_status,
     scan_folder_per_track,
 )
-from .models import AlbumGroup, AlbumResult, Candidate
+from .models import AlbumGroup, AlbumResult, Candidate, Row
 from .resolve import (
     _raw_album_artist_from_tagged,
     album_detail,
@@ -53,7 +53,7 @@ def _candidate_from_resolution(source: str, album: dict, tracks: list[dict],
     )
 
 
-def weak_match(rows: list[dict], file_count: int) -> bool:
+def weak_match(rows: list[Row], file_count: int) -> bool:
     """True when fewer than half of the files matched a track — the resolved
     album is probably wrong and should be confirmed by the user instead of
     reported as matched."""
@@ -90,7 +90,7 @@ def add_filename_hints(tagged: list[tuple[Path, dict]]) -> None:
                 tags["_stem_disc"] = disc
 
 
-def _duration_conflicts(rows: list[dict], tagged: list[tuple[Path, dict]], tracks: list[dict]) -> bool:
+def _duration_conflicts(rows: list[Row], tagged: list[tuple[Path, dict]], tracks: list[dict]) -> bool:
     """True when at least 3 matched files have duration data on both sides and
     more than half disagree by >15s — a strong sign of the wrong album or
     another edition (live, re-recording). Matches made by an embedded ID are
@@ -115,7 +115,7 @@ def _duration_conflicts(rows: list[dict], tagged: list[tuple[Path, dict]], track
     return checked >= 3 and mismatches > checked / 2
 
 
-def album_match_is_weak(rows: list[dict], tagged: list[tuple[Path, dict]],
+def album_match_is_weak(rows: list[Row], tagged: list[tuple[Path, dict]],
                         tracks: list[dict], confidence: float, opts) -> bool:
     """True when an album match should wait for the user to confirm it: fewer
     than half the files found a track, their lengths contradict the
@@ -155,7 +155,7 @@ def scan_artist_singles(
 ) -> AlbumResult:
     """Batch-match a folder of singles/mixed tracks by one artist:
     1. Resolve the artist's Chinese name once.
-    2. Fetch the artist's iTunes track catalog (cached).
+    2. Fetch the artist's track catalog from the enabled sources (cached).
     3. Match each file locally by title (pinyin/Wade-Giles/Cantonese) + duration + album hint.
     4. Fall back to artist-scoped per-track search for any remaining tracks."""
     result = AlbumResult(group=group, status="unmatched")
@@ -243,12 +243,12 @@ def scan_album(group: AlbumGroup, opts, log=None,
 
 def _scan_album(group: AlbumGroup, opts, log=None,
                 cancel: threading.Event | None = None) -> AlbumResult:
-    """Reproduce scan_folder_album + per-track fallback semantics.
-
-    resolved → "matched" (chosen set, rows built); only artist-catalog
-    candidates → "needs_confirm" (candidates, no rows); per-track fallback
-    produced matches → "matched" (chosen=None); nothing → "unmatched";
-    exceptions → "error"."""
+    """The scan paths in order: embedded identifiers, then two-stage
+    resolution (both → "matched" with `chosen` and rows, or "needs_confirm"
+    when the match is weak or the artist differs), then album candidates for
+    the user to pick from (→ "needs_confirm", no rows), then a per-track
+    search (status from its rows). Nothing found → "unmatched"; an
+    exception → "error"."""
     result = AlbumResult(group=group, status="unmatched")
     if cancel is not None and cancel.is_set():
         return result
@@ -323,7 +323,7 @@ def _scan_album(group: AlbumGroup, opts, log=None,
         if cancel is not None and cancel.is_set():
             return result
 
-        # Path 2: iTunes artist-catalog candidates for manual confirmation.
+        # Path 2: album candidates for manual confirmation.
         candidates = _alternative_candidates(tagged, group, opts, cancel)
         if candidates:
             emit(tr("找到 {0} 个候选专辑", len(candidates)))
@@ -381,7 +381,7 @@ def _demote_to_needs_confirm(result: AlbumResult, tagged, opts, emit,
     emit(message or tr("自动匹配的结果较弱，已标记为待确认"))
 
 
-def rows_for_candidate(group: AlbumGroup, candidate: Candidate, opts) -> list[dict]:
+def rows_for_candidate(group: AlbumGroup, candidate: Candidate, opts) -> list[Row]:
     """Rows for a candidate the user is looking at or has picked: fetch the
     tracklist when the candidate came without one (it is then kept on the
     candidate), and build rows with base confidence 0.95."""
@@ -394,7 +394,7 @@ def rows_for_candidate(group: AlbumGroup, candidate: Candidate, opts) -> list[di
     return build_rows(group, tagged, candidate, 0.95, opts)
 
 
-def candidate_is_weak(group: AlbumGroup, candidate: Candidate, rows: list[dict], opts) -> bool:
+def candidate_is_weak(group: AlbumGroup, candidate: Candidate, rows: list[Row], opts) -> bool:
     """Whether rows built for a hand-picked candidate still shouldn't be
     checked wholesale: few files found a track, or their lengths say this is
     another edition."""

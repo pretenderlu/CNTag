@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from .models import Row
 from .settings import settings_path
 from .tags import (
     NUMBER_FIELDS,
@@ -148,7 +149,7 @@ def _write_history(path: Path, data: dict) -> None:
             pass
 
 
-def _multi_disc_dirs(rows: list[dict]) -> set[Path]:
+def _multi_disc_dirs(rows: list[Row]) -> set[Path]:
     """Directories that contain applied rows from more than one disc."""
     discs_by_dir: dict[Path, set[int]] = {}
     for row in rows:
@@ -207,7 +208,7 @@ def _tags_unchanged(path: Path, before: dict, fields) -> bool:
 
 
 def apply_rows(
-    rows: list[dict],
+    rows: list[Row],
     rename: bool,
     history_dir: Path | None = None,
     folder_renames: dict[Path, str] | None = None,

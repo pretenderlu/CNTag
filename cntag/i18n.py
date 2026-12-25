@@ -12,7 +12,6 @@ import subprocess
 import sys
 
 SUPPORTED = ("zh", "en")
-LANGUAGE_NAMES = {"zh": "中文", "en": "English"}
 
 _language = "zh"
 
