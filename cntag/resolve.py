@@ -113,45 +113,44 @@ class CatalogSource:
     by_identifiers: Callable | None = None
 
 
-def _resolve_qq(q: AlbumQuery, opts, cancel):
-    hit = qq_resolve_album(q.raw_album, q.raw_artist, q.target, opts,
-                           cn_album=q.cn_album, cn_artist=q.cn_artist, cancel=cancel)
+def _found_id(source: str, q: AlbumQuery, hit):
+    """A resolver that found an album ID: `(album_id, score, expected_artist)`."""
     if not hit:
         return None
     album_id, score, expected_artist = hit
-    return (Resolution("qq", album_id, score, expected_artist),
+    return (Resolution(source, album_id, score, expected_artist),
             (expected_artist, q.cn_album or q.raw_album, q.target))
+
+
+def _found_album(source: str, hit):
+    """A resolver that fetched the album: `(album, tracks, score, expected_artist)`."""
+    if not hit:
+        return None
+    album, tracks, score, expected_artist = hit
+    return (Resolution(source, album["id"], score, expected_artist, album, tracks),
+            (album["artist_name"], album["name"], album["track_count"]))
+
+
+def _resolve_qq(q: AlbumQuery, opts, cancel):
+    return _found_id("qq", q, qq_resolve_album(q.raw_album, q.raw_artist, q.target, opts,
+                                               cn_album=q.cn_album, cn_artist=q.cn_artist, cancel=cancel))
 
 
 def _resolve_kugou(q: AlbumQuery, opts, cancel):
-    hit = kugou_resolve_album(q.raw_album, q.raw_artist, q.target, opts,
-                              cn_album=q.cn_album, cn_artist=q.cn_artist, cancel=cancel)
-    if not hit:
-        return None
-    album_id, score, expected_artist = hit
-    return (Resolution("kugou", album_id, score, expected_artist),
-            (expected_artist, q.cn_album or q.raw_album, q.target))
+    return _found_id("kugou", q, kugou_resolve_album(q.raw_album, q.raw_artist, q.target, opts,
+                                                     cn_album=q.cn_album, cn_artist=q.cn_artist, cancel=cancel))
 
 
 def _resolve_discogs(q: AlbumQuery, opts, cancel):
-    hit = discogs_resolve_album(q.raw_album, q.raw_artist, q.target, opts, tagged=q.tagged,
-                                cn_album=q.cn_album, cn_artist=q.cn_artist, cancel=cancel)
-    if not hit:
-        return None
-    album, tracks, score, expected_artist = hit
-    return (Resolution("discogs", album["id"], score, expected_artist, album, tracks),
-            (album["artist_name"], album["name"], album["track_count"]))
+    return _found_album("discogs", discogs_resolve_album(
+        q.raw_album, q.raw_artist, q.target, opts, tagged=q.tagged,
+        cn_album=q.cn_album, cn_artist=q.cn_artist, cancel=cancel))
 
 
 def _resolve_musicbrainz(q: AlbumQuery, opts, cancel):
-    hit = mb_resolve_album(q.raw_album, q.raw_artist, q.target, opts, tagged=q.tagged,
-                           cn_album=q.cn_album, cn_artist=q.cn_artist,
-                           ext_rg_id=q.ext_rg_id, cancel=cancel)
-    if not hit:
-        return None
-    album, tracks, score, expected_artist = hit
-    return (Resolution("musicbrainz", album["id"], score, expected_artist, album, tracks),
-            (album["artist_name"], album["name"], album["track_count"]))
+    return _found_album("musicbrainz", mb_resolve_album(
+        q.raw_album, q.raw_artist, q.target, opts, tagged=q.tagged,
+        cn_album=q.cn_album, cn_artist=q.cn_artist, ext_rg_id=q.ext_rg_id, cancel=cancel))
 
 
 def _resolve_itunes(q: AlbumQuery, opts, cancel):
@@ -194,7 +193,7 @@ SOURCES: dict[str, CatalogSource] = {
         detail=lambda album_id, opts, cancel: mb_album_detail(album_id, opts, cancel=cancel),
         songs=lambda text, opts, cancel: mb_search_songs(text, opts, cancel=cancel),
         candidates=lambda album, artist, count, opts, cancel: mb_search_candidates(
-            album, artist, count, opts, cancel=cancel, limit=5),
+            album, artist, count, opts, cancel=cancel),
         artist_tracks=lambda queries, opts, cancel: mb_artist_catalog_tracks(queries, opts, cancel=cancel),
         by_identifiers=lambda tagged, opts, cancel: mb_resolve_by_identifiers(tagged, opts, cancel=cancel),
     ),
@@ -211,7 +210,7 @@ SOURCES: dict[str, CatalogSource] = {
         detail=lambda album_id, opts, cancel: qq_album_detail(album_id, opts, cancel=cancel),
         songs=lambda text, opts, cancel: qq_search_songs(text, opts, cancel=cancel),
         candidates=lambda album, artist, count, opts, cancel: qq_search_candidates(
-            album, artist, count, opts, cancel=cancel, limit=5),
+            album, artist, count, opts, cancel=cancel),
         artist_tracks=lambda queries, opts, cancel: qq_artist_catalog_tracks(queries, opts, cancel=cancel),
     ),
     "kugou": CatalogSource(
@@ -219,14 +218,14 @@ SOURCES: dict[str, CatalogSource] = {
         detail=lambda album_id, opts, cancel: kugou_album_detail(album_id, opts, cancel=cancel),
         songs=lambda text, opts, cancel: kugou_search_songs(text, opts, cancel=cancel),
         candidates=lambda album, artist, count, opts, cancel: kugou_search_candidates(
-            album, artist, count, opts, cancel=cancel, limit=5),
+            album, artist, count, opts, cancel=cancel),
         artist_tracks=lambda queries, opts, cancel: kugou_artist_catalog_tracks(queries, opts, cancel=cancel),
     ),
     "discogs": CatalogSource(
         resolve=_resolve_discogs,
         detail=lambda album_id, opts, cancel: discogs_album_detail(album_id, opts, cancel=cancel),
         candidates=lambda album, artist, count, opts, cancel: discogs_search_candidates(
-            album, artist, count, opts, cancel=cancel, limit=4),
+            album, artist, count, opts, cancel=cancel),
         by_identifiers=lambda tagged, opts, cancel: discogs_resolve_by_barcode(tagged, opts, cancel=cancel),
     ),
 }

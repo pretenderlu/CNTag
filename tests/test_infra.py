@@ -59,8 +59,9 @@ class RateLimiterTests(unittest.TestCase):
 
     def test_itunes_skips_optional_lookups_when_the_minute_is_used_up(self):
         cache.clear()
-        catalog_itunes._reset_rate_limit()
-        self.addCleanup(catalog_itunes._reset_rate_limit)
+        for pacer in (catalog_itunes._cooldown, catalog_itunes._limiter):
+            pacer.reset()
+            self.addCleanup(pacer.reset)
         with patch.object(catalog_itunes, "http_session") as session:
             session.return_value.get.return_value.status_code = 200
             session.return_value.get.return_value.json.return_value = {"results": [{"x": 1}]}
@@ -82,8 +83,8 @@ class FailureTrackingTests(unittest.TestCase):
         from cntag import catalog_qq
 
         cache.clear()
-        catalog_qq._reset_cooldown()
-        self.addCleanup(catalog_qq._reset_cooldown)
+        catalog_qq._cooldown.reset()
+        self.addCleanup(catalog_qq._cooldown.reset)
         with patch.object(catalog_qq, "http_session") as session:
             post = session.return_value.post
             post.return_value.status_code = 200
@@ -108,8 +109,7 @@ class FailureTrackingTests(unittest.TestCase):
 
         busy = type("R", (), {"status_code": 503})()
         fine = type("R", (), {"status_code": 200, "json": lambda self: {"ok": True}})()
-        with patch.object(encyclopedia, "_mb_throttle", return_value=False), \
-             patch.object(encyclopedia, "cancellable_sleep", return_value=False) as sleep, \
+        with patch.object(encyclopedia, "cancellable_sleep", return_value=False) as sleep, \
              patch.object(encyclopedia, "http_session") as session:
             session.return_value.get.side_effect = [busy, busy, busy, fine]
             self.assertEqual(encyclopedia._mb_get("artist", {}), {"ok": True})

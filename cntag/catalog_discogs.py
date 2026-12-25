@@ -10,14 +10,10 @@ import json
 import os
 import re
 import threading
-import time
 from pathlib import Path
 
-import requests
-
 from . import __version__
-from . import cache as _cache
-from .http import Cooldown, cancellable_sleep, cancelled, http_session, note_failure
+from .http import Cooldown, RateLimiter, cancelled, fetch_cached, http_session
 from .matching import duration_match_ratio
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
@@ -29,8 +25,8 @@ _DISCOGS_EMPTY_TTL = 3 * 24 * 3600
 _DISCOGS_MIN_INTERVAL = 1.05  # polite rate-limiting for anonymous quota (25 req/min)
 _COOLDOWN_SECONDS = 30.0
 
-_throttle_lock = threading.Lock()
-_last_request = 0.0
+# One request per interval: the wait before each one is routine, not worth a status message.
+_limiter = RateLimiter("Discogs", 1, _DISCOGS_MIN_INTERVAL, notify_after=_DISCOGS_MIN_INTERVAL * 2)
 _cooldown = Cooldown(_COOLDOWN_SECONDS)
 
 _DISCOGS_DISAMBIG_RE = re.compile(r"\s*\(\d+\)\s*$")
@@ -50,75 +46,23 @@ def _headers() -> dict:
     return headers
 
 
-def _reset_state() -> None:
-    global _last_request
-    with _throttle_lock:
-        _last_request = 0.0
-    _cooldown.reset()
-
-
-def _throttle(cancel: threading.Event | None = None) -> bool:
-    """Wait for this request's turn. Returns True if canceled."""
-    global _last_request
-    with _throttle_lock:
-        wait = _DISCOGS_MIN_INTERVAL - (time.time() - _last_request)
-        if wait > 0 and cancellable_sleep(wait, cancel):
-            return True
-        if cancelled(cancel):
-            return True
-        _last_request = time.time()
-    return False
+def _discogs_answer(data) -> dict:
+    if not isinstance(data, dict):
+        raise ValueError("Discogs answered something other than a JSON object")
+    return data
 
 
 def _discogs_get(path: str, params: dict | None = None, *,
                  cancel: threading.Event | None = None) -> dict | None:
-    if cancelled(cancel):
-        return None
     p = dict(params or {})
-    ck = f"{path}:{json.dumps(p, ensure_ascii=False, sort_keys=True)}"
-    hit, cached = _cache.lookup("discogs_api", ck, _DISCOGS_CACHE_TTL, _DISCOGS_EMPTY_TTL)
-    if hit and isinstance(cached, dict):
-        return cached or None
-
-    if _cooldown.active():
-        note_failure()
-        return None
-    if _throttle(cancel):
-        return None
-    if _cooldown.active():   # another lookup was refused while this one waited its turn
-        note_failure()
-        return None
-
-    for attempt in range(2):
-        if cancelled(cancel):
-            return None
-        try:
-            r = http_session().get(f"{DISCOGS_API_BASE}/{path}", params=p, headers=_headers(), timeout=10)
-            status = getattr(r, "status_code", 200)
-            if status in (401, 403, 429):
-                _cooldown.trip()
-                return None
-            if status == 404:
-                _cache.set("discogs_api", ck, {})
-                return None
-            if status >= 500:
-                if attempt == 0 and not cancellable_sleep(1.0, cancel):
-                    continue
-                break
-            r.raise_for_status()
-            data = r.json()
-            if isinstance(data, dict):
-                _cache.set("discogs_api", ck, data)
-                return data
-            break   # not an answer we can read: the lookup failed, nothing was learned
-        except (requests.ConnectionError, requests.Timeout):
-            if attempt == 0 and not cancellable_sleep(0.8, cancel):
-                continue
-            break
-        except Exception:
-            break
-    note_failure()  # the catalog couldn't be asked; nothing was learned about the album
-    return None
+    return fetch_cached(
+        lambda: http_session().get(f"{DISCOGS_API_BASE}/{path}", params=p, headers=_headers(), timeout=10),
+        _discogs_answer, cancel=cancel, cooldown=_cooldown, wait_turn=lambda c: not _limiter.acquire(c),
+        cache_ns="discogs_api", cache_key=f"{path}:{json.dumps(p, ensure_ascii=False, sort_keys=True)}",
+        ttl=_DISCOGS_CACHE_TTL, empty_ttl=_DISCOGS_EMPTY_TTL,
+        refused=frozenset({401, 403, 429}), not_found=frozenset({404}),
+        server_retry=1.0, connection_retry=0.8,
+    )
 
 
 def _clean_artist_name(name: str) -> str:
@@ -265,6 +209,12 @@ def discogs_album_detail(release_id: str, opts,
     return _normalize_release(data, opts, artwork_hint=artwork_hint)
 
 
+def _release_detail(result: dict, opts, cancel: threading.Event | None) -> tuple[dict, list[dict]]:
+    """The release a search result points at, with its tracklist."""
+    return discogs_album_detail(str(result.get("id") or ""), opts, cancel=cancel,
+                                artwork_hint=result.get("cover_image") or "")
+
+
 def discogs_search_releases(query: str, opts, cancel: threading.Event | None = None,
                             limit: int = 8, barcode: str = "") -> list[dict]:
     params: dict = {"type": "release", "per_page": limit}
@@ -323,10 +273,7 @@ def discogs_resolve_by_barcode(
     for r in results[:3]:
         if cancelled(cancel):
             break
-        rid = str(r.get("id") or "")
-        if not rid:
-            continue
-        alb, trks = discogs_album_detail(rid, opts, cancel=cancel, artwork_hint=r.get("cover_image") or "")
+        alb, trks = _release_detail(r, opts, cancel)
         if not alb or not trks:
             continue
         cjk_ratio = sum(1 for t in trks if has_cjk(t.get("name", ""))) / len(trks)
@@ -370,10 +317,7 @@ def discogs_resolve_album(
     for base_sc, r in ranked[:3]:
         if cancelled(cancel):
             break
-        rid = str(r.get("id") or "")
-        if not rid:
-            continue
-        alb, trks = discogs_album_detail(rid, opts, cancel=cancel, artwork_hint=r.get("cover_image") or "")
+        alb, trks = _release_detail(r, opts, cancel)
         if not alb or not trks:
             continue
         cjk_ratio = sum(1 for t in trks if has_cjk(t.get("name", ""))) / len(trks)
@@ -408,10 +352,7 @@ def discogs_search_candidates(
     for sc, r in ranked[:limit]:
         if cancelled(cancel):
             break
-        rid = str(r.get("id") or "")
-        if not rid:
-            continue
-        alb, trks = discogs_album_detail(rid, opts, cancel=cancel, artwork_hint=r.get("cover_image") or "")
+        alb, trks = _release_detail(r, opts, cancel)
         if not alb or not trks:
             continue
         out.append(Candidate.from_album(alb, trks, "discogs-release", round(sc, 3), source="discogs"))

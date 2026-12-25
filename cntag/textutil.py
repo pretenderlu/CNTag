@@ -46,6 +46,14 @@ def most_common_name(values, ignore_generic: bool = False) -> tuple[str, float]:
     return first_seen[top], count / sum(counts.values())
 
 
+def duration_seconds(value, unit: float = 1.0) -> float | None:
+    """A positive length counted in `unit` seconds (1000 for milliseconds),
+    in seconds rounded to 0.01; None when it isn't a positive number."""
+    if isinstance(value, (int, float)) and value > 0:
+        return round(value / unit, 2)
+    return None
+
+
 def parse_int(v) -> int | None:
     if v is None:
         return None

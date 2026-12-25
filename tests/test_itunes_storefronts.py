@@ -24,7 +24,8 @@ def patched_get(get_mock, fake_get):
 class ITunesStorefrontTests(unittest.TestCase):
     def setUp(self):
         cache.clear()
-        catalog_itunes._reset_rate_limit()
+        catalog_itunes._cooldown.reset()
+        catalog_itunes._limiter.reset()
     def test_artist_name_match_rejects_partial_artist_names(self):
         self.assertTrue(catalog_itunes._itunes_artist_name_matches("Gareth.T", "Gareth.T"))
         self.assertFalse(catalog_itunes._itunes_artist_name_matches("Gareth.T", "Gareth"))
@@ -261,7 +262,7 @@ class ITunesStorefrontTests(unittest.TestCase):
             catalog_itunes.ITUNES_SEARCH_URL, {"term": "x", "country": "tw"},
         )
         self.assertIsNone(res)
-        self.assertTrue(catalog_itunes._is_rate_limited())
+        self.assertTrue(catalog_itunes._cooldown.active())
         calls_before = session.return_value.get.call_count
         # Cooldown-respecting extra probes immediately short-circuit with 0 HTTP calls.
         extra = catalog_itunes._itunes_get_results(

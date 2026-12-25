@@ -25,7 +25,7 @@ from .http import cancelled
 from .matching import duration_match_ratio
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
-from .textutil import artists_match, has_cjk, name_match_score, parse_int, to_zh_cn
+from .textutil import artists_match, duration_seconds, has_cjk, name_match_score, parse_int, to_zh_cn
 
 _MB_CACHE_TTL = 30 * 24 * 3600
 _MB_EMPTY_TTL = 3 * 24 * 3600
@@ -131,10 +131,8 @@ def _normalize_release(
                 if not t_artist or artists_match(t_artist, album_artist) is True:
                     t_artist = album_artist
 
-            raw_len = trk.get("length") or rec.get("length")
-            duration = round(raw_len / 1000.0, 2) if isinstance(raw_len, (int, float)) and raw_len > 0 else None
+            duration = duration_seconds(trk.get("length") or rec.get("length"), 1000)
             no = parse_int(trk.get("position")) or parse_int(trk.get("number")) or t_idx
-            isrcs = [str(x).upper() for x in (rec.get("isrcs") or []) if x]
 
             tracks.append(Track(
                 source="musicbrainz",
@@ -149,7 +147,7 @@ def _normalize_release(
                 no=no,
                 cd=cd,
                 aliases=rec_aliases,
-                isrcs=isrcs,
+                isrcs=_isrcs(rec),
                 storefront=country,
             ))
 
@@ -431,6 +429,23 @@ def _mb_search_release_groups(query: str, limit: int = 8,
     return rgs
 
 
+def _search_release_groups_for(album: str, artist: str, limit: int,
+                               cancel: threading.Event | None = None) -> list[dict]:
+    """Release groups for an album and/or artist name: a search by field
+    first, then plain text when that finds nothing and both are given."""
+    alb, art = _encyc.lucene_safe(album), _encyc.lucene_safe(artist)
+    if alb and art:
+        query = f'releasegroup:"{alb}" AND artist:"{art}"'
+    elif alb:
+        query = f'releasegroup:"{alb}"'
+    else:
+        query = f'artist:"{art}"'
+    rgs = _mb_search_release_groups(query, limit=limit, cancel=cancel)
+    if not rgs and alb and art:
+        rgs = _mb_search_release_groups(f"{art} {alb}", limit=limit, cancel=cancel)
+    return rgs
+
+
 def _mb_lookup_by_isrc(isrc: str, cancel: threading.Event | None = None) -> list[dict]:
     code = (isrc or "").strip().upper()
     if not code:
@@ -611,15 +626,7 @@ def mb_resolve_album(
     # Path B: Direct release-group search.
     if not album_q:
         return None
-    safe_alb = album_q.replace('"', "").replace("\\", "")
-    if artist_q:
-        safe_art = artist_q.replace('"', "").replace("\\", "")
-        query = f'releasegroup:"{safe_alb}" AND artist:"{safe_art}"'
-    else:
-        query = f'releasegroup:"{safe_alb}"'
-    rgs = _mb_search_release_groups(query, limit=6, cancel=cancel)
-    if not rgs and artist_q:
-        rgs = _mb_search_release_groups(f"{safe_art} {safe_alb}", limit=6, cancel=cancel)
+    rgs = _search_release_groups_for(album_q, artist_q, limit=6, cancel=cancel)
     if not rgs:
         return None
 
@@ -675,22 +682,12 @@ def mb_search_candidates(
         return []
 
     cn_artist = lookup_artist_alias(artist, opts.simplified) or artist
-    safe_alb = album.replace('"', "").replace("\\", "")
-    safe_art = cn_artist.replace('"', "").replace("\\", "")
 
     rg_pool: list[tuple[float, str, str, str]] = []  # (score, rg_id, title_hint, artist_hint)
     seen_rg: set[str] = set()
 
     # Phase A: direct release-group search
-    if safe_alb and safe_art:
-        q = f'releasegroup:"{safe_alb}" AND artist:"{safe_art}"'
-    elif safe_alb:
-        q = f'releasegroup:"{safe_alb}"'
-    else:
-        q = f'artist:"{safe_art}"'
-    rgs = _mb_search_release_groups(q, limit=8, cancel=cancel)
-    if not rgs and safe_alb and safe_art:
-        rgs = _mb_search_release_groups(f"{safe_art} {safe_alb}", limit=8, cancel=cancel)
+    rgs = _search_release_groups_for(album, cn_artist, limit=8, cancel=cancel)
     for idx, rg in enumerate(rgs):
         rg_id = str(rg.get("id") or "")
         if not rg_id or rg_id in seen_rg:
@@ -756,45 +753,8 @@ def mb_search_songs(
 
     out: list[dict] = []
     for rec in recs:
-        rec_id = str(rec.get("id") or "")
-        raw_name = (rec.get("title") or "").strip()
-        zh_name = _encyc._pick_zh_name(rec.get("aliases") or [], raw_name)
-        name = to_zh_cn(zh_name or raw_name, opts.simplified)
         artist_name = _artist_credit_name(rec.get("artist-credit"), opts.simplified)
-        releases = rec.get("releases") or []
-        # Prefer a Chinese-titled official release for album metadata.
-        best_rel = None
-        if releases:
-            releases_sorted = sorted(
-                releases,
-                key=lambda r: (
-                    1 if has_cjk(r.get("title") or "") else 0,
-                    _PREFERRED_COUNTRIES.get((r.get("country") or "").upper(), 0),
-                    1 if (r.get("status") or "").lower() == "official" else 0,
-                ),
-                reverse=True,
-            )
-            best_rel = releases_sorted[0]
-        album_id = str((best_rel or {}).get("id") or "")
-        album_name = to_zh_cn((best_rel or {}).get("title") or "", opts.simplified)
-        raw_len = rec.get("length")
-        duration = round(raw_len / 1000.0, 2) if isinstance(raw_len, (int, float)) and raw_len > 0 else None
-        out.append(Track(
-            source="musicbrainz",
-            id=rec_id,
-            name=name,
-            artist_name=artist_name,
-            album_id=album_id,
-            album_name=album_name,
-            album_artist_name=artist_name,
-            genre="",
-            duration=duration,
-            no=None,
-            cd=1,
-            aliases=_collect_aliases(rec),
-            isrcs=[str(x).upper() for x in (rec.get("isrcs") or []) if x],
-            storefront=(best_rel or {}).get("country") or "",
-        ))
+        out.append(_recording_track(rec, opts, artist_name, artist_name))
     return out
 
 
@@ -861,41 +821,52 @@ def mb_artist_catalog_tracks(
         if not rec_id or rec_id in seen:
             continue
         seen.add(rec_id)
-        raw_name = (rec.get("title") or "").strip()
-        zh_name = _encyc._pick_zh_name(rec.get("aliases") or [], raw_name)
-        name = to_zh_cn(zh_name or raw_name, opts.simplified)
-        releases = rec.get("releases") or []
-        best_rel = None
-        if releases:
-            best_rel = max(
-                releases,
-                key=lambda r: (
-                    1 if has_cjk(r.get("title") or "") else 0,
-                    _PREFERRED_COUNTRIES.get((r.get("country") or "").upper(), 0),
-                    1 if (r.get("status") or "").lower() == "official" else 0,
-                ),
-            )
-        album_id = str((best_rel or {}).get("id") or "")
-        album_name = to_zh_cn((best_rel or {}).get("title") or "", opts.simplified)
-        raw_len = rec.get("length")
-        duration = round(raw_len / 1000.0, 2) if isinstance(raw_len, (int, float)) and raw_len > 0 else None
-        aliases = _collect_aliases(rec)
-        if raw_name and raw_name != name and raw_name not in aliases:
-            aliases.append(raw_name)
-        tracks.append(Track(
-            source="musicbrainz",
-            id=rec_id,
-            name=name,
-            artist_name=cn_artist or _artist_credit_name(rec.get("artist-credit"), opts.simplified),
-            album_id=album_id,
-            album_name=album_name,
-            album_artist_name=cn_artist,
-            genre="",
-            duration=duration,
-            no=None,
-            cd=1,
-            aliases=aliases,
-            isrcs=[str(x).upper() for x in (rec.get("isrcs") or []) if x],
-            storefront=(best_rel or {}).get("country") or "",
-        ))
+        artist_name = cn_artist or _artist_credit_name(rec.get("artist-credit"), opts.simplified)
+        tracks.append(_recording_track(rec, opts, artist_name, cn_artist, keep_original_title=True))
     return tracks
+
+
+def _isrcs(rec: dict) -> list[str]:
+    return [str(x).upper() for x in (rec.get("isrcs") or []) if x]
+
+
+def _best_release(releases: list[dict]) -> dict:
+    """The release a recording's album details come from: Chinese-titled,
+    then from Greater China, then official, else the first listed."""
+    if not releases:
+        return {}
+    return max(releases, key=lambda r: (
+        1 if has_cjk(r.get("title") or "") else 0,
+        _PREFERRED_COUNTRIES.get((r.get("country") or "").upper(), 0),
+        1 if (r.get("status") or "").lower() == "official" else 0,
+    ))
+
+
+def _recording_track(rec: dict, opts, artist_name: str, album_artist_name: str,
+                     keep_original_title: bool = False) -> Track:
+    """A recording from a search or an artist's catalog as a Track, named in
+    Chinese when it has a Chinese alias. With `keep_original_title`, the
+    title as MusicBrainz lists it is kept among the aliases."""
+    raw_name = (rec.get("title") or "").strip()
+    zh_name = _encyc._pick_zh_name(rec.get("aliases") or [], raw_name)
+    name = to_zh_cn(zh_name or raw_name, opts.simplified)
+    aliases = _collect_aliases(rec)
+    if keep_original_title and raw_name and raw_name != name and raw_name not in aliases:
+        aliases.append(raw_name)
+    release = _best_release(rec.get("releases") or [])
+    return Track(
+        source="musicbrainz",
+        id=str(rec.get("id") or ""),
+        name=name,
+        artist_name=artist_name,
+        album_id=str(release.get("id") or ""),
+        album_name=to_zh_cn(release.get("title") or "", opts.simplified),
+        album_artist_name=album_artist_name,
+        genre="",
+        duration=duration_seconds(rec.get("length"), 1000),
+        no=None,
+        cd=1,
+        aliases=aliases,
+        isrcs=_isrcs(rec),
+        storefront=release.get("country") or "",
+    )

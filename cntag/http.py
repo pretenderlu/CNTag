@@ -10,6 +10,8 @@ from typing import Callable
 import requests
 from requests.adapters import HTTPAdapter
 
+from . import cache as _cache
+
 _session: requests.Session | None = None
 _session_lock = threading.Lock()
 _requests_sent = 0
@@ -111,10 +113,11 @@ class RateLimiter:
     and albums are reported as unmatched."""
 
     def __init__(self, name: str, calls: int, period: float,
-                 clock: Callable[[], float] = time.monotonic):
+                 clock: Callable[[], float] = time.monotonic, notify_after: float = 1.0):
         self.name = name
         self.calls = calls
         self.period = period
+        self.notify_after = notify_after   # waits this long or longer are reported to pacing_listener
         self._clock = clock
         self._sent: deque[float] = deque()
         self._lock = threading.Lock()
@@ -139,7 +142,80 @@ class RateLimiter:
                 delay = self._sent[0] + self.period - now
             if not wait:
                 return False
-            if delay >= 1.0 and pacing_listener is not None:
+            if delay >= self.notify_after and pacing_listener is not None:
                 pacing_listener(self.name, delay)
             if cancellable_sleep(delay, cancel):
                 return False
+
+
+class Refused(Exception):
+    """Raised by a fetch_cached `unwrap` function when the answer says the
+    service is turning requests down, so the client backs off."""
+
+
+def fetch_cached(send: Callable[[], requests.Response], unwrap: Callable[[object], dict | None], *,
+                 cache_ns: str, cache_key: str, ttl: float, empty_ttl: float, cooldown: Cooldown,
+                 cancel: threading.Event | None = None,
+                 refused: frozenset[int] = frozenset({403, 429}), not_found: frozenset[int] = frozenset(),
+                 server_retry: float = 0.8, connection_retry: float = 0.6,
+                 wait_turn: Callable[[threading.Event | None], bool] | None = None) -> dict | None:
+    """One JSON catalog request, made the way every client makes it.
+
+    A cached answer is used when there is one. While the service is cooling
+    down nothing is sent. `wait_turn(cancel)`, when given, waits for the
+    client's rate limit and returns True if canceled. A refusal (a status in
+    `refused`, or `unwrap` raising Refused) trips the cooldown; a server
+    error or a dropped connection gets one retry after a pause.
+
+    `unwrap` turns the decoded JSON into the answer: a dict, or None for
+    "the service has nothing" (a status in `not_found` means the same).
+    Both are cached, an empty answer for `empty_ttl`. Anything else it
+    raises means the answer couldn't be read. Every way of not getting an
+    answer is noted with note_failure() and never cached. Returns the
+    answer, or None when it is empty or there is none."""
+    if cancelled(cancel):
+        return None
+    hit, cached = _cache.lookup(cache_ns, cache_key, ttl, empty_ttl)
+    if hit and isinstance(cached, dict):
+        return cached or None
+    if cooldown.active():
+        note_failure()
+        return None
+    if wait_turn is not None:
+        if wait_turn(cancel):
+            return None
+        if cooldown.active():   # another lookup was refused while this one waited its turn
+            note_failure()
+            return None
+
+    for attempt in range(2):
+        if cancelled(cancel):
+            return None
+        try:
+            r = send()
+            status = getattr(r, "status_code", 200)
+            if status in refused:
+                cooldown.trip()
+                return None
+            if status in not_found:
+                _cache.set(cache_ns, cache_key, {})
+                return None
+            if status >= 500:
+                if attempt == 0 and not cancellable_sleep(server_retry, cancel):
+                    continue
+                break
+            r.raise_for_status()
+            data = unwrap(r.json()) or {}
+            _cache.set(cache_ns, cache_key, data)
+            return data or None
+        except Refused:
+            cooldown.trip()
+            return None
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == 0 and not cancellable_sleep(connection_retry, cancel):
+                continue
+            break
+        except Exception:
+            break
+    note_failure()  # the catalog couldn't be asked; nothing was learned
+    return None

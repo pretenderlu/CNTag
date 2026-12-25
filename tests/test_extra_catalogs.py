@@ -24,7 +24,7 @@ class FakeResp:
 class QQCatalogTests(unittest.TestCase):
     def setUp(self):
         cache.clear()
-        catalog_qq._reset_cooldown()
+        catalog_qq._cooldown.reset()
 
     @patch("cntag.catalog_qq.http_session")
     def test_qq_album_search_detail_cd_indexing_and_cache(self, session):
@@ -108,7 +108,7 @@ class QQCatalogTests(unittest.TestCase):
 class KugouCatalogTests(unittest.TestCase):
     def setUp(self):
         cache.clear()
-        catalog_kugou._reset_cooldown()
+        catalog_kugou._cooldown.reset()
 
     @patch("cntag.catalog_kugou.http_session")
     def test_kugou_album_detail_splits_filename_and_caches(self, session):
@@ -173,11 +173,11 @@ class KugouCatalogTests(unittest.TestCase):
 class DiscogsCatalogTests(unittest.TestCase):
     def setUp(self):
         cache.clear()
-        catalog_discogs._reset_state()
+        catalog_discogs._cooldown.reset()
+        catalog_discogs._limiter.reset()
 
-    @patch("cntag.catalog_discogs._throttle", return_value=False)
     @patch("cntag.catalog_discogs.http_session")
-    def test_discogs_release_normalizes_chinese_anv_multidisc_and_duration(self, session, _thr):
+    def test_discogs_release_normalizes_chinese_anv_multidisc_and_duration(self, session):
         release_payload = {
             "id": 13574868,
             "title": "七里香",
@@ -242,19 +242,18 @@ class DiscogsCatalogTests(unittest.TestCase):
         from cntag import http
 
         # Another lookup is refused while this one waits for its slot.
-        def wait_then_refused(cancel=None):
+        def wait_then_refused(cancel=None, wait=True):
             catalog_discogs._cooldown.trip()
-            return False
+            return True
 
         before = http.failures_noted()
-        with patch("cntag.catalog_discogs._throttle", side_effect=wait_then_refused):
+        with patch.object(catalog_discogs._limiter, "acquire", side_effect=wait_then_refused):
             self.assertIsNone(catalog_discogs._discogs_get("database/search", {"q": "七里香"}))
         session.return_value.get.assert_not_called()
         self.assertEqual(http.failures_noted(), before + 2)   # the refusal, and this lookup
 
-    @patch("cntag.catalog_discogs._throttle", return_value=False)
     @patch("cntag.catalog_discogs.http_session")
-    def test_unreadable_answer_is_a_failure_and_not_cached(self, session, _thr):
+    def test_unreadable_answer_is_a_failure_and_not_cached(self, session):
         from cntag import http
 
         session.return_value.get.return_value = FakeResp(["not", "a", "dict"])

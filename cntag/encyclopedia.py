@@ -25,12 +25,11 @@ from __future__ import annotations
 
 import re
 import threading
-import time
 import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import cancellable_sleep, cancelled, http_session, note_failure
+from .http import RateLimiter, cancellable_sleep, cancelled, http_session, note_failure
 from .textutil import has_cjk
 
 # ---------- shared helpers ---------- #
@@ -48,24 +47,13 @@ MB_HEADERS = {
     "Accept": "application/json",
 }
 MB_MIN_INTERVAL = 1.05  # MusicBrainz allows ~1 req/sec; pad slightly
+# One request per interval: the wait before each one is routine, not worth a status message.
+_mb_limiter = RateLimiter("MusicBrainz", 1, MB_MIN_INTERVAL, notify_after=MB_MIN_INTERVAL * 2)
 
-_mb_lock = threading.Lock()
-_mb_last_request = 0.0
 
-
-def _mb_throttle(cancel: threading.Event | None = None) -> bool:
-    """Enforce MusicBrainz ~1 req/sec limit. Returns True if canceled."""
-    global _mb_last_request
-    with _mb_lock:
-        elapsed = time.time() - _mb_last_request
-        wait = MB_MIN_INTERVAL - elapsed
-        if wait > 0:
-            if cancellable_sleep(wait, cancel):
-                return True
-        elif cancelled(cancel):
-            return True
-        _mb_last_request = time.time()
-    return False
+def lucene_safe(text: str) -> str:
+    """Text that can go inside a quoted MusicBrainz (Lucene) search phrase."""
+    return (text or "").replace('"', "").replace("\\", "")
 
 
 def _mb_get(path: str, params: dict, cancel: threading.Event | None = None) -> dict | None:
@@ -75,7 +63,7 @@ def _mb_get(path: str, params: dict, cancel: threading.Event | None = None) -> d
     polite requests, usually within a fraction of a second, so those are
     retried up to three times with a growing pause. SSL/connection errors
     get one retry: when the network is down, waiting longer only stalls the scan."""
-    if _mb_throttle(cancel):
+    if not _mb_limiter.acquire(cancel):
         return None
     p = dict(params)
     p["fmt"] = "json"
@@ -142,7 +130,7 @@ def _mb_find_artist(name: str, cancel: threading.Event | None = None) -> dict | 
     # MB Lucene query — quote the phrase to keep multi-word artist names
     # together but rely on default-field tokenized matching (the explicit
     # `artist:"…"` form is too strict and returns 0 hits for some names).
-    safe = name.replace('"', '').replace("\\", "")
+    safe = lucene_safe(name)
     data = _mb_get("artist", {"query": f'"{safe}" OR {safe}', "limit": 8}, cancel=cancel)
     if not data:
         return None
@@ -268,10 +256,7 @@ def _mb_artist_albums(artist_id: str, cancel: threading.Event | None = None) -> 
 
 WD_API = "https://www.wikidata.org/w/api.php"
 WD_SPARQL = "https://query.wikidata.org/sparql"
-WD_HEADERS = {
-    "User-Agent": f"CNTag/{__version__} ( https://github.com/pretenderlu/CNTag )",
-    "Accept": "application/json",
-}
+WD_HEADERS = MB_HEADERS   # Wikimedia asks for the same identifying User-Agent
 _QID_RE = re.compile(r"^Q\d+$")
 
 

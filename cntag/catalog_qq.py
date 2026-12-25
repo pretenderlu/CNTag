@@ -10,13 +10,10 @@ from __future__ import annotations
 import json
 import threading
 
-import requests
-
-from . import cache as _cache
-from .http import Cooldown, cancellable_sleep, cancelled, http_session, note_failure
+from . import catalog_store as store
+from .http import Cooldown, Refused, fetch_cached, http_session
 from .models import Candidate, Track
-from .romanization import lookup_artist_alias
-from .textutil import artists_match, has_cjk, name_match_score, parse_int, to_zh_cn
+from .textutil import duration_seconds, parse_int, to_zh_cn
 
 QQ_MUSICU_URL = "https://u.y.qq.com/cgi-bin/musicu.fcg"
 QQ_HEADERS = {
@@ -32,10 +29,6 @@ _QQ_CACHE_TTL = 14 * 24 * 3600
 _QQ_EMPTY_TTL = 3 * 24 * 3600
 _COOLDOWN_SECONDS = 20.0
 _cooldown = Cooldown(_COOLDOWN_SECONDS)
-
-
-def _reset_cooldown() -> None:
-    _cooldown.reset()
 
 
 def _artwork_url(album_mid: str, raw_pic: str = "") -> str:
@@ -56,56 +49,27 @@ def _singer_names(singers: list[dict] | None, simplified: bool) -> str:
     return "/".join(names)
 
 
+def _musicu_answer(payload) -> dict | None:
+    req = (payload or {}).get("req") or {}
+    code = req.get("code", 0)
+    if code in (2001, 4000, -1):
+        raise Refused(code)
+    if code != 0:
+        raise ValueError(f"QQ Music answered code {code}")
+    data = req.get("data")
+    return data if isinstance(data, dict) else None
+
+
 def _musicu_call(module: str, method: str, param: dict, *,
                  cancel: threading.Event | None = None) -> dict | None:
-    """Invoke QQ Music musicu.fcg with caching, cancellation, and circuit breaker."""
-    if cancelled(cancel):
-        return None
-    ck = f"{module}.{method}:{json.dumps(param, ensure_ascii=False, sort_keys=True)}"
-    hit, cached = _cache.lookup("qq_api", ck, _QQ_CACHE_TTL, _QQ_EMPTY_TTL)
-    if hit and isinstance(cached, dict):
-        return cached or None
-
-    if _cooldown.active():
-        note_failure()
-        return None
-
+    """Invoke QQ Music musicu.fcg (cached, cancellable, backs off when refused)."""
     payload = {"comm": QQ_COMM, "req": {"module": module, "method": method, "param": param}}
-    for attempt in range(2):
-        if cancelled(cancel):
-            return None
-        try:
-            r = http_session().post(QQ_MUSICU_URL, json=payload, headers=QQ_HEADERS, timeout=8)
-            status = getattr(r, "status_code", 200)
-            if status in (403, 429):
-                _cooldown.trip()
-                return None
-            if status >= 500:
-                if attempt == 0 and not cancellable_sleep(0.8, cancel):
-                    continue
-                break
-            r.raise_for_status()
-            req = (r.json() or {}).get("req") or {}
-            if req.get("code", 0) != 0:
-                if req.get("code") in (2001, 4000, -1):
-                    _cooldown.trip()
-                else:
-                    note_failure()
-                return None
-            data = req.get("data")
-            if isinstance(data, dict):
-                _cache.set("qq_api", ck, data)
-                return data
-            _cache.set("qq_api", ck, {})
-            return None
-        except (requests.ConnectionError, requests.Timeout):
-            if attempt == 0 and not cancellable_sleep(0.6, cancel):
-                continue
-            break
-        except Exception:
-            break
-    note_failure()  # the catalog couldn't be asked; nothing was learned about the album
-    return None
+    return fetch_cached(
+        lambda: http_session().post(QQ_MUSICU_URL, json=payload, headers=QQ_HEADERS, timeout=8),
+        _musicu_answer, cancel=cancel, cooldown=_cooldown,
+        cache_ns="qq_api", cache_key=f"{module}.{method}:{json.dumps(param, ensure_ascii=False, sort_keys=True)}",
+        ttl=_QQ_CACHE_TTL, empty_ttl=_QQ_EMPTY_TTL,
+    )
 
 
 def _normalize_song(si: dict, opts, *, album_override: dict | None = None) -> dict:
@@ -114,8 +78,6 @@ def _normalize_song(si: dict, opts, *, album_override: dict | None = None) -> di
     alb_name_raw = (album_override or {}).get("name") or alb.get("name") or alb.get("title") or ""
     artist_name = _singer_names(si.get("singer"), opts.simplified)
     alb_artist = (album_override or {}).get("artist_name") or artist_name
-    raw_interval = si.get("interval")
-    duration = float(raw_interval) if isinstance(raw_interval, (int, float)) and raw_interval > 0 else None
     no = parse_int(si.get("index_album"))
     raw_cd = parse_int(si.get("index_cd"))
     cd = (raw_cd + 1) if raw_cd is not None else 1
@@ -130,7 +92,7 @@ def _normalize_song(si: dict, opts, *, album_override: dict | None = None) -> di
         album_name=to_zh_cn(alb_name_raw, opts.simplified),
         album_artist_name=to_zh_cn(alb_artist, opts.simplified),
         genre="",
-        duration=duration,
+        duration=duration_seconds(si.get("interval")),
         no=no if (no and no > 0) else None,
         cd=cd if cd > 0 else 1,
         aliases=aliases,
@@ -251,19 +213,9 @@ def qq_album_detail(album_mid: str, opts,
     return album, tracks
 
 
-def _score_qq_album(rank: int, alb: dict, query_album: str, query_artist: str, target_count: int) -> float:
-    ns = name_match_score(query_album, alb.get("name", "")) if query_album else 0.5
-    am = artists_match(query_artist, alb.get("artist_name", "")) if query_artist else None
-    artist_score = {True: 1.0, None: 0.5}.get(am, 0.0)
-    tc = alb.get("track_count") or 0
-    if target_count > 0 and tc > 0:
-        diff = abs(tc - target_count)
-        tc_score = 1.0 if diff == 0 else (0.9 if diff <= 1 else (0.75 if diff <= 3 else 0.45))
-    else:
-        tc_score = 0.6
-    rank_score = max(0.0, 1.0 - rank * 0.08)
-    return ns * 0.42 + artist_score * 0.28 + tc_score * 0.18 + rank_score * 0.12
-
+# Resolving, candidates and artist catalogs work as for every Chinese store;
+# see catalog_store. The search and detail functions are handed over on each
+# call, so patching them by name in this module still takes effect.
 
 def qq_resolve_album(
     raw_album: str,
@@ -275,82 +227,19 @@ def qq_resolve_album(
     cn_artist: str = "",
     cancel: threading.Event | None = None,
 ) -> tuple[str, float, str] | None:
-    """Find best QQ Music album_mid for an album query.
-    Returns `(album_mid, score, expected_artist)` or None."""
-    alb_q = (cn_album or raw_album or "").strip()
-    art_q = (cn_artist or raw_artist or "").strip()
-    if art_q and not has_cjk(art_q):
-        art_q = lookup_artist_alias(art_q, opts.simplified) or art_q
-    if not alb_q and not art_q:
-        return None
-    query = f"{art_q} {alb_q}".strip()
-    albums = qq_search_albums(query, opts, cancel=cancel, limit=10)
-    if not albums:
-        return None
-    cjk = [a for a in albums if has_cjk(a.get("name", "")) or has_cjk(a.get("artist_name", ""))]
-    pool = cjk or albums
-    eligible = [a for a in pool if not art_q or artists_match(art_q, a.get("artist_name", "")) is not False] or pool
-    best = max(eligible, key=lambda a: _score_qq_album(albums.index(a), a, alb_q, art_q, target_count))
-    score = _score_qq_album(albums.index(best), best, alb_q, art_q, target_count)
-    if score < 0.50:
-        return None
-    return best["id"], round(min(0.96, score), 2), art_q or best.get("artist_name", "")
+    """Find the best QQ Music album_mid for an album query.
+    Returns `(album_id, score, expected_artist)` or None."""
+    return store.resolve_album(qq_search_albums, raw_album, raw_artist, target_count, opts,
+                               cn_album=cn_album, cn_artist=cn_artist, cancel=cancel, max_score=0.96)
 
 
-def qq_search_candidates(
-    album: str,
-    artist: str,
-    local_count: int,
-    opts,
-    cancel: threading.Event | None = None,
-    limit: int = 5,
-) -> list[Candidate]:
-    album = (album or "").strip()
-    artist = (artist or "").strip()
-    if not album and not artist:
-        return []
-    cn_artist = lookup_artist_alias(artist, opts.simplified) or artist
-    query = f"{cn_artist} {album}".strip()
-    raw_albums = qq_search_albums(query, opts, cancel=cancel, limit=8)
-    scored = sorted(
-        (
-            (_score_qq_album(i, a, album, cn_artist, local_count), i, a)
-            for i, a in enumerate(raw_albums)
-        ),
-        key=lambda x: (-x[0], x[1]),
-    )
-    out: list[Candidate] = []
-    for sc, _i, alb_hint in scored[:limit]:
-        if cancelled(cancel):
-            break
-        alb, tracks = qq_album_detail(alb_hint["id"], opts, cancel=cancel, album_hint=alb_hint)
-        if not alb or not tracks:
-            continue
-        out.append(Candidate.from_album(alb, tracks, "qq-search", round(sc, 3), source="qq"))
-    return out
+def qq_search_candidates(album: str, artist: str, local_count: int, opts,
+                         cancel: threading.Event | None = None, limit: int = 5) -> list[Candidate]:
+    return store.search_candidates(qq_search_albums, qq_album_detail, "qq", "qq-search",
+                                   album, artist, local_count, opts, cancel=cancel, limit=limit)
 
 
-def qq_artist_catalog_tracks(
-    artist_queries: list[str],
-    opts,
-    cancel: threading.Event | None = None,
-) -> list[dict]:
-    """Fetch top tracks for an artist from QQ Music (cached) for singles batch matching."""
-    tracks: list[dict] = []
-    seen: set[str] = set()
-    for q in artist_queries:
-        cleaned = (q or "").strip()
-        if not cleaned or cancelled(cancel):
-            continue
-        for trk in qq_search_songs(cleaned, opts, cancel=cancel, limit=50):
-            if artists_match(cleaned, trk.get("artist_name", "")) is False:
-                continue
-            tid = trk.get("id") or ""
-            if tid and tid in seen:
-                continue
-            if tid:
-                seen.add(tid)
-            tracks.append(trk)
-        if len(tracks) >= 20:
-            break
-    return tracks
+def qq_artist_catalog_tracks(artist_queries: list[str], opts,
+                             cancel: threading.Event | None = None) -> list[dict]:
+    """Top tracks for an artist from QQ Music (cached) for singles batch matching."""
+    return store.artist_tracks(qq_search_songs, artist_queries, opts, cancel=cancel)

@@ -10,14 +10,11 @@ from __future__ import annotations
 import json
 import threading
 
-import requests
-
 from . import __version__
-from . import cache as _cache
-from .http import Cooldown, cancellable_sleep, cancelled, http_session, note_failure
+from . import catalog_store as store
+from .http import Cooldown, fetch_cached, http_session
 from .models import Candidate, Track
-from .romanization import lookup_artist_alias
-from .textutil import artists_match, has_cjk, name_match_score, parse_int, to_zh_cn
+from .textutil import duration_seconds, parse_int, to_zh_cn
 
 KUGOU_SEARCH_ALBUM_URL = "http://mobilecdn.kugou.com/api/v3/search/album"
 KUGOU_SEARCH_SONG_URL = "http://mobilecdn.kugou.com/api/v3/search/song"
@@ -32,10 +29,6 @@ _cooldown = Cooldown(_COOLDOWN_SECONDS)
 
 def _headers() -> dict:
     return {"User-Agent": f"CNTag/{__version__}"}
-
-
-def _reset_cooldown() -> None:
-    _cooldown.reset()
 
 
 def _artwork_url(imgurl: str) -> str:
@@ -53,51 +46,37 @@ def _split_filename(filename: str, fallback_artist: str = "") -> tuple[str, str]
     return fallback_artist, raw
 
 
+def _kugou_answer(payload) -> dict | None:
+    payload = payload or {}
+    if payload.get("status") == 0 and payload.get("errcode"):
+        raise ValueError(f"Kugou answered errcode {payload['errcode']}")
+    data = payload.get("data")
+    return data if isinstance(data, dict) else None
+
+
 def _kugou_get(url: str, params: dict, *, cancel: threading.Event | None = None) -> dict | None:
-    if cancelled(cancel):
-        return None
     endpoint = url.rsplit("/v3/", 1)[-1]
-    ck = f"{endpoint}:{json.dumps(params, ensure_ascii=False, sort_keys=True)}"
-    hit, cached = _cache.lookup("kugou_api", ck, _KUGOU_CACHE_TTL, _KUGOU_EMPTY_TTL)
-    if hit and isinstance(cached, dict):
-        return cached or None
+    return fetch_cached(
+        lambda: http_session().get(url, params=params, headers=_headers(), timeout=8),
+        _kugou_answer, cancel=cancel, cooldown=_cooldown,
+        cache_ns="kugou_api", cache_key=f"{endpoint}:{json.dumps(params, ensure_ascii=False, sort_keys=True)}",
+        ttl=_KUGOU_CACHE_TTL, empty_ttl=_KUGOU_EMPTY_TTL,
+    )
 
-    if _cooldown.active():
-        note_failure()
-        return None
 
-    for attempt in range(2):
-        if cancelled(cancel):
-            return None
-        try:
-            r = http_session().get(url, params=params, headers=_headers(), timeout=8)
-            status = getattr(r, "status_code", 200)
-            if status in (403, 429):
-                _cooldown.trip()
-                return None
-            if status >= 500:
-                if attempt == 0 and not cancellable_sleep(0.8, cancel):
-                    continue
-                break
-            r.raise_for_status()
-            payload = r.json() or {}
-            if payload.get("status") == 0 and payload.get("errcode"):
-                note_failure()
-                return None
-            data = payload.get("data")
-            if isinstance(data, dict):
-                _cache.set("kugou_api", ck, data)
-                return data
-            _cache.set("kugou_api", ck, {})
-            return None
-        except (requests.ConnectionError, requests.Timeout):
-            if attempt == 0 and not cancellable_sleep(0.6, cancel):
-                continue
-            break
-        except Exception:
-            break
-    note_failure()  # the catalog couldn't be asked; nothing was learned about the album
-    return None
+def _album(a: dict, aid: str, opts) -> dict:
+    """An album as Kugou describes it in search results and album info."""
+    return {
+        "source": "kugou",
+        "id": aid,
+        "name": to_zh_cn(a.get("albumname") or "", opts.simplified),
+        "artist_name": to_zh_cn(a.get("singername") or "", opts.simplified),
+        "track_count": parse_int(a.get("songcount")) or 0,
+        "genre": "",
+        "storefront": "cn",
+        "artwork_url": _artwork_url(a.get("imgurl") or ""),
+        "release_date": (a.get("publishtime") or "")[:10],
+    }
 
 
 def kugou_search_albums(query: str, opts, cancel: threading.Event | None = None,
@@ -117,17 +96,7 @@ def kugou_search_albums(query: str, opts, cancel: threading.Event | None = None,
         aid = str(a.get("albumid") or "")
         if not aid:
             continue
-        out.append({
-            "source": "kugou",
-            "id": aid,
-            "name": to_zh_cn(a.get("albumname") or "", opts.simplified),
-            "artist_name": to_zh_cn(a.get("singername") or "", opts.simplified),
-            "track_count": parse_int(a.get("songcount")) or 0,
-            "genre": "",
-            "storefront": "cn",
-            "artwork_url": _artwork_url(a.get("imgurl") or ""),
-            "release_date": (a.get("publishtime") or "")[:10],
-        })
+        out.append(_album(a, aid, opts))
     return out
 
 
@@ -149,8 +118,6 @@ def kugou_search_songs(query: str, opts, cancel: threading.Event | None = None,
         singer = (s.get("singername") or "").strip()
         if not songname and s.get("filename"):
             singer, songname = _split_filename(s["filename"], singer)
-        raw_dur = s.get("duration")
-        duration = float(raw_dur) if isinstance(raw_dur, (int, float)) and raw_dur > 0 else None
         out.append(Track(
             source="kugou",
             id=str(s.get("audio_id") or s.get("hash") or ""),
@@ -160,7 +127,7 @@ def kugou_search_songs(query: str, opts, cancel: threading.Event | None = None,
             album_name=to_zh_cn(s.get("album_name") or "", opts.simplified),
             album_artist_name=to_zh_cn(singer, opts.simplified),
             genre="",
-            duration=duration,
+            duration=duration_seconds(s.get("duration")),
             no=None,
             cd=1,
             aliases=[],
@@ -179,17 +146,7 @@ def kugou_album_detail(album_id: str, opts,
     if not info or not info.get("name"):
         raw_info = _kugou_get(KUGOU_ALBUM_INFO_URL, {"albumid": aid}, cancel=cancel) or {}
         if raw_info:
-            info = {
-                "source": "kugou",
-                "id": aid,
-                "name": to_zh_cn(raw_info.get("albumname") or "", opts.simplified),
-                "artist_name": to_zh_cn(raw_info.get("singername") or "", opts.simplified),
-                "track_count": parse_int(raw_info.get("songcount")) or 0,
-                "genre": "",
-                "storefront": "cn",
-                "artwork_url": _artwork_url(raw_info.get("imgurl") or ""),
-                "release_date": (raw_info.get("publishtime") or "")[:10],
-            }
+            info = _album(raw_info, aid, opts)
 
     song_data = _kugou_get(
         KUGOU_ALBUM_SONG_URL,
@@ -210,8 +167,6 @@ def kugou_album_detail(album_id: str, opts,
         artist_cn = to_zh_cn(artist_part or alb_artist, opts.simplified)
         if not alb_artist and artist_cn:
             alb_artist = artist_cn
-        raw_dur = s.get("duration")
-        duration = float(raw_dur) if isinstance(raw_dur, (int, float)) and raw_dur > 0 else None
         remark = (s.get("remark") or "").strip()
         tracks.append(Track(
             source="kugou",
@@ -222,7 +177,7 @@ def kugou_album_detail(album_id: str, opts,
             album_name=alb_name,
             album_artist_name=alb_artist,
             genre="",
-            duration=duration,
+            duration=duration_seconds(s.get("duration")),
             no=idx,
             cd=1,
             aliases=[remark] if remark else [],
@@ -243,19 +198,9 @@ def kugou_album_detail(album_id: str, opts,
     return album, tracks
 
 
-def _score_kugou_album(rank: int, alb: dict, query_album: str, query_artist: str, target_count: int) -> float:
-    ns = name_match_score(query_album, alb.get("name", "")) if query_album else 0.5
-    am = artists_match(query_artist, alb.get("artist_name", "")) if query_artist else None
-    artist_score = {True: 1.0, None: 0.5}.get(am, 0.0)
-    tc = alb.get("track_count") or 0
-    if target_count > 0 and tc > 0:
-        diff = abs(tc - target_count)
-        tc_score = 1.0 if diff == 0 else (0.9 if diff <= 1 else (0.75 if diff <= 3 else 0.45))
-    else:
-        tc_score = 0.6
-    rank_score = max(0.0, 1.0 - rank * 0.08)
-    return ns * 0.42 + artist_score * 0.28 + tc_score * 0.18 + rank_score * 0.12
-
+# Resolving, candidates and artist catalogs work as for every Chinese store;
+# see catalog_store. The search and detail functions are handed over on each
+# call, so patching them by name in this module still takes effect.
 
 def kugou_resolve_album(
     raw_album: str,
@@ -267,80 +212,19 @@ def kugou_resolve_album(
     cn_artist: str = "",
     cancel: threading.Event | None = None,
 ) -> tuple[str, float, str] | None:
-    alb_q = (cn_album or raw_album or "").strip()
-    art_q = (cn_artist or raw_artist or "").strip()
-    if art_q and not has_cjk(art_q):
-        art_q = lookup_artist_alias(art_q, opts.simplified) or art_q
-    if not alb_q and not art_q:
-        return None
-    query = f"{art_q} {alb_q}".strip()
-    albums = kugou_search_albums(query, opts, cancel=cancel, limit=10)
-    if not albums:
-        return None
-    cjk = [a for a in albums if has_cjk(a.get("name", "")) or has_cjk(a.get("artist_name", ""))]
-    pool = cjk or albums
-    eligible = [a for a in pool if not art_q or artists_match(art_q, a.get("artist_name", "")) is not False] or pool
-    best = max(eligible, key=lambda a: _score_kugou_album(albums.index(a), a, alb_q, art_q, target_count))
-    score = _score_kugou_album(albums.index(best), best, alb_q, art_q, target_count)
-    if score < 0.50:
-        return None
-    return best["id"], round(min(0.95, score), 2), art_q or best.get("artist_name", "")
+    """Find the best Kugou album id for an album query.
+    Returns `(album_id, score, expected_artist)` or None."""
+    return store.resolve_album(kugou_search_albums, raw_album, raw_artist, target_count, opts,
+                               cn_album=cn_album, cn_artist=cn_artist, cancel=cancel, max_score=0.95)
 
 
-def kugou_search_candidates(
-    album: str,
-    artist: str,
-    local_count: int,
-    opts,
-    cancel: threading.Event | None = None,
-    limit: int = 5,
-) -> list[Candidate]:
-    album = (album or "").strip()
-    artist = (artist or "").strip()
-    if not album and not artist:
-        return []
-    cn_artist = lookup_artist_alias(artist, opts.simplified) or artist
-    query = f"{cn_artist} {album}".strip()
-    raw_albums = kugou_search_albums(query, opts, cancel=cancel, limit=8)
-    scored = sorted(
-        (
-            (_score_kugou_album(i, a, album, cn_artist, local_count), i, a)
-            for i, a in enumerate(raw_albums)
-        ),
-        key=lambda x: (-x[0], x[1]),
-    )
-    out: list[Candidate] = []
-    for sc, _i, alb_hint in scored[:limit]:
-        if cancelled(cancel):
-            break
-        alb, tracks = kugou_album_detail(alb_hint["id"], opts, cancel=cancel, album_hint=alb_hint)
-        if not alb or not tracks:
-            continue
-        out.append(Candidate.from_album(alb, tracks, "kugou-search", round(sc, 3), source="kugou"))
-    return out
+def kugou_search_candidates(album: str, artist: str, local_count: int, opts,
+                            cancel: threading.Event | None = None, limit: int = 5) -> list[Candidate]:
+    return store.search_candidates(kugou_search_albums, kugou_album_detail, "kugou", "kugou-search",
+                                   album, artist, local_count, opts, cancel=cancel, limit=limit)
 
 
-def kugou_artist_catalog_tracks(
-    artist_queries: list[str],
-    opts,
-    cancel: threading.Event | None = None,
-) -> list[dict]:
-    """Fetch top tracks for an artist from Kugou (cached) for singles batch matching."""
-    tracks: list[dict] = []
-    seen: set[str] = set()
-    for q in artist_queries:
-        cleaned = (q or "").strip()
-        if not cleaned or cancelled(cancel):
-            continue
-        for trk in kugou_search_songs(cleaned, opts, cancel=cancel, limit=50):
-            if artists_match(cleaned, trk.get("artist_name", "")) is False:
-                continue
-            tid = trk.get("id") or ""
-            if tid and tid in seen:
-                continue
-            if tid:
-                seen.add(tid)
-            tracks.append(trk)
-        if len(tracks) >= 20:
-            break
-    return tracks
+def kugou_artist_catalog_tracks(artist_queries: list[str], opts,
+                                cancel: threading.Event | None = None) -> list[dict]:
+    """Top tracks for an artist from Kugou (cached) for singles batch matching."""
+    return store.artist_tracks(kugou_search_songs, artist_queries, opts, cancel=cancel)

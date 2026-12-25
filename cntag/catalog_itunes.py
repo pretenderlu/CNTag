@@ -16,7 +16,7 @@ from . import __version__
 from . import cache as _cache
 from .http import Cooldown, RateLimiter, cancellable_sleep, cancelled, http_session, note_failure
 from .models import Track, track_order
-from .textutil import artists_match, has_cjk, name_match_score, normalize_text, to_zh_cn
+from .textutil import artists_match, duration_seconds, has_cjk, name_match_score, normalize_text, to_zh_cn
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
@@ -30,15 +30,6 @@ _RATE_LIMIT_COOLDOWN = 12.0
 ITUNES_CALLS_PER_MINUTE = 20
 _limiter = RateLimiter("iTunes", ITUNES_CALLS_PER_MINUTE, 60.0)
 _cooldown = Cooldown(_RATE_LIMIT_COOLDOWN)
-
-
-def _reset_rate_limit() -> None:
-    _cooldown.reset()
-    _limiter.reset()
-
-
-def _is_rate_limited() -> bool:
-    return _cooldown.active()
 
 
 def _headers() -> dict:
@@ -149,9 +140,7 @@ def itunes_search_songs(query: str, opts,
         if not results:
             continue
         for track in results:
-            item = _itunes_track_to_normalized(track, opts)
-            item["storefront"] = country
-            normalized.append(item)
+            normalized.append(_itunes_track_to_normalized(track, opts, country))
     return _dedupe_itunes_results(normalized, "id")
 
 
@@ -210,17 +199,12 @@ def itunes_album_detail(album_id: str, opts,
             "artwork_url": _artwork_url(album_raw),
             "release_date": (album_raw.get("releaseDate") or "")[:10],
         }
-        tracks = [_itunes_track_to_normalized(t, opts) for t in track_raws]
-        for track in tracks:
-            track["storefront"] = country
-        return album, tracks
+        return album, [_itunes_track_to_normalized(t, opts, country) for t in track_raws]
     return {}, []
 
 
-def _itunes_track_to_normalized(t: dict, opts) -> dict:
+def _itunes_track_to_normalized(t: dict, opts, storefront: str) -> dict:
     raw_album_artist = t.get("collectionArtistName") or t.get("artistName", "")
-    raw_ms = t.get("trackTimeMillis")
-    duration = round(raw_ms / 1000.0, 2) if isinstance(raw_ms, (int, float)) and raw_ms > 0 else None
     return Track(
         source="itunes",
         id=str(t.get("trackId", "")),
@@ -230,10 +214,11 @@ def _itunes_track_to_normalized(t: dict, opts) -> dict:
         album_name=to_zh_cn(t.get("collectionName", ""), opts.simplified),
         album_artist_name=to_zh_cn(raw_album_artist, opts.simplified),
         genre=to_zh_cn(t.get("primaryGenreName", ""), opts.simplified),
-        duration=duration,
+        duration=duration_seconds(t.get("trackTimeMillis"), 1000),
         no=t.get("trackNumber"),
         cd=t.get("discNumber"),
         aliases=[],
+        storefront=storefront,
     )
 
 
@@ -310,8 +295,7 @@ def _itunes_artist_song_album_candidates(artist_query: str, opts,
                     continue
                 if not _itunes_artist_name_matches(artist_query, raw_track.get("artistName", "")):
                     continue
-                track = _itunes_track_to_normalized(raw_track, opts)
-                track["storefront"] = country
+                track = _itunes_track_to_normalized(raw_track, opts, country)
                 album_id = track.get("album_id")
                 track_id = track.get("id")
                 if not album_id or not track_id:
