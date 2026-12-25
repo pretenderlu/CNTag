@@ -1,0 +1,1116 @@
+{
+ "note": "真实音乐库：方大同《The Soulboy Collection》，两碟，标题全是英文意译（Little Sister = 妹妹、Lady Sue = 苏丽珍），文件和 MusicBrainz 只有 5 首共有 ISRC，其余靠曲号和时长对上。",
+ "base_confidence": 0.96,
+ "album": {
+  "name": "The Soulboy Collection",
+  "artist": "方大同",
+  "source": "musicbrainz 93bdc7c7-d1aa-4eee-8ea8-dfb1372cd8e6",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "妹妹",
+    "duration": 228.23,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "春风吹",
+    "duration": 201.65,
+    "aliases": [
+     "春風吹"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "南音",
+    "duration": 217.07,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "我们能不能",
+    "duration": 249.72,
+    "aliases": [
+     "我們能不能"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "每天每天",
+    "duration": 252.72,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "爱爱爱",
+    "duration": 211.76,
+    "aliases": [
+     "愛愛愛"
+    ],
+    "isrcs": [
+     "HKI490667201"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "苏丽珍",
+    "duration": 217.88,
+    "aliases": [
+     "蘇麗珍"
+    ],
+    "isrcs": [
+     "HKI490667202"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "四人游",
+    "duration": 230.25,
+    "aliases": [
+     "四人遊"
+    ],
+    "isrcs": [
+     "HKI490667205"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "诗人的情人",
+    "duration": 233.48,
+    "aliases": [
+     "詩人的情人"
+    ],
+    "isrcs": [
+     "HKI490667209"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "歌手与模特儿",
+    "duration": 224.11,
+    "aliases": [
+     "歌手與模特兒"
+    ],
+    "isrcs": [
+     "HKI490667203"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 11,
+    "name": "Love Song",
+    "duration": 270.83,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 12,
+    "name": "够不够",
+    "duration": 222.84,
+    "aliases": [
+     "夠不夠"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 13,
+    "name": "Sorry",
+    "duration": 221.77,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 14,
+    "name": "公园",
+    "duration": 242.67,
+    "aliases": [
+     "公園"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 15,
+    "name": "爱在",
+    "duration": 241.49,
+    "aliases": [
+     "愛在"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 16,
+    "name": "Singalongsong",
+    "duration": 200.56,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 17,
+    "name": "小小虫",
+    "duration": 242.05,
+    "aliases": [
+     "小小蟲"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 18,
+    "name": "每个人都会",
+    "duration": 178.63,
+    "aliases": [
+     "每個人都會"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 1,
+    "name": "三人游",
+    "duration": 238.19,
+    "aliases": [
+     "三人遊"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 2,
+    "name": "1234567",
+    "duration": 228.2,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 3,
+    "name": "Nothing’s Gonna Change My Love for You",
+    "duration": 211.08,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 4,
+    "name": "月亮代表我的心",
+    "duration": 204.69,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 5,
+    "name": "红豆",
+    "duration": 238.01,
+    "aliases": [
+     "紅豆"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 6,
+    "name": "Wonderful Tonight",
+    "duration": 224.68,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 7,
+    "name": "You Are the Sunshine of My Life",
+    "duration": 184.43,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 8,
+    "name": "张永成",
+    "duration": 186.35,
+    "aliases": [
+     "張永成"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 9,
+    "name": "自以为",
+    "duration": 221.92,
+    "aliases": [
+     "自以為"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 10,
+    "name": "好不容易",
+    "duration": 380.43,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 11,
+    "name": "因为你",
+    "duration": 226.13,
+    "aliases": [
+     "因為你"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 12,
+    "name": "情胜策略",
+    "duration": 244.85,
+    "aliases": [
+     "情勝策略"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 13,
+    "name": "千纸鹤",
+    "duration": 248.2,
+    "aliases": [
+     "千紙鶴"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 14,
+    "name": "Romeo",
+    "duration": 213.95,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 15,
+    "name": "爱立刻",
+    "duration": 261.43,
+    "aliases": [
+     "愛立刻"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 16,
+    "name": "BB88",
+    "duration": 199.33,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 17,
+    "name": "关于爱的定义",
+    "duration": 241.07,
+    "aliases": [
+     "關於愛的定義"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 18,
+    "name": "玩乐",
+    "duration": 233.13,
+    "aliases": [
+     "玩樂"
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "CD 01/01 Little Sister.flac",
+   "tags": {
+    "title": "Little Sister",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "1",
+    "discnumber": "1"
+   },
+   "duration": 227.35,
+   "ids": {
+    "isrc": "HKI490567102",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "CD 01/02 Spring Breeze.flac",
+   "tags": {
+    "title": "Spring Breeze",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "2",
+    "discnumber": "1"
+   },
+   "duration": 200.59,
+   "ids": {
+    "isrc": "HKI490567103",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "CD 01/03 Nanyin.flac",
+   "tags": {
+    "title": "Nanyin",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "3",
+    "discnumber": "1"
+   },
+   "duration": 215.85,
+   "ids": {
+    "isrc": "HKI490567108",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "CD 01/04 Can We_.flac",
+   "tags": {
+    "title": "Can We?",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "4",
+    "discnumber": "1"
+   },
+   "duration": 248.75,
+   "ids": {
+    "isrc": "HKI490567109",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "CD 01/05 Everyday.flac",
+   "tags": {
+    "title": "Everyday",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "5",
+    "discnumber": "1"
+   },
+   "duration": 250.72,
+   "ids": {
+    "isrc": "HKI490567104",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "CD 01/06 Love Love Love.flac",
+   "tags": {
+    "title": "Love Love Love",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "6",
+    "discnumber": "1"
+   },
+   "duration": 213.27,
+   "ids": {
+    "isrc": "HKI490667201",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    6
+   ]
+  },
+  {
+   "name": "CD 01/07 Lady Sue.flac",
+   "tags": {
+    "title": "Lady Sue",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "7",
+    "discnumber": "1"
+   },
+   "duration": 217.09,
+   "ids": {
+    "isrc": "HKI490667202",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    7
+   ]
+  },
+  {
+   "name": "CD 01/08 Four Tour.flac",
+   "tags": {
+    "title": "Four Tour",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "8",
+    "discnumber": "1"
+   },
+   "duration": 228.29,
+   "ids": {
+    "isrc": "HKI490667205",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "CD 01/09 The Poet's Lover.flac",
+   "tags": {
+    "title": "The Poet's Lover",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "9",
+    "discnumber": "1"
+   },
+   "duration": 231.51,
+   "ids": {
+    "isrc": "HKI490667209",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    9
+   ]
+  },
+  {
+   "name": "CD 01/10 Singer and Model.flac",
+   "tags": {
+    "title": "Singer and Model",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "10",
+    "discnumber": "1"
+   },
+   "duration": 221.71,
+   "ids": {
+    "isrc": "HKI490667203",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    10
+   ]
+  },
+  {
+   "name": "CD 01/11 Love Song.flac",
+   "tags": {
+    "title": "Love Song",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "11",
+    "discnumber": "1"
+   },
+   "duration": 269.29,
+   "ids": {
+    "isrc": "HKI490867101",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    11
+   ]
+  },
+  {
+   "name": "CD 01/12 How It Feels.flac",
+   "tags": {
+    "title": "How It Feels",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "12",
+    "discnumber": "1"
+   },
+   "duration": 223.16,
+   "ids": {
+    "isrc": "HKI490867102",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    12
+   ]
+  },
+  {
+   "name": "CD 01/13 Sorry.flac",
+   "tags": {
+    "title": "Sorry",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "13",
+    "discnumber": "1"
+   },
+   "duration": 222.65,
+   "ids": {
+    "isrc": "HKI490867110",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    13
+   ]
+  },
+  {
+   "name": "CD 01/14 Park.flac",
+   "tags": {
+    "title": "Park",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "14",
+    "discnumber": "1"
+   },
+   "duration": 241.33,
+   "ids": {
+    "isrc": "HKI490867105",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    14
+   ]
+  },
+  {
+   "name": "CD 01/15 Love At.flac",
+   "tags": {
+    "title": "Love At",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "15",
+    "discnumber": "1"
+   },
+   "duration": 243.73,
+   "ids": {
+    "isrc": "HKI490867104",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    15
+   ]
+  },
+  {
+   "name": "CD 01/16 Singalongsong.flac",
+   "tags": {
+    "title": "Singalongsong",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "16",
+    "discnumber": "1"
+   },
+   "duration": 198.57,
+   "ids": {
+    "isrc": "HKI490867402",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    16
+   ]
+  },
+  {
+   "name": "CD 01/17 Small Insects.flac",
+   "tags": {
+    "title": "Small Insects",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "17",
+    "discnumber": "1"
+   },
+   "duration": 240.13,
+   "ids": {
+    "isrc": "HKI490867403",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    17
+   ]
+  },
+  {
+   "name": "CD 01/18 Love in this world.flac",
+   "tags": {
+    "title": "Love in this world",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "18",
+    "discnumber": "1"
+   },
+   "duration": 178.36,
+   "ids": {
+    "isrc": "HKI490867408",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    18
+   ]
+  },
+  {
+   "name": "CD 02/01 Three Tour.flac",
+   "tags": {
+    "title": "Three Tour",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "1",
+    "discnumber": "2"
+   },
+   "duration": 237.43,
+   "ids": {
+    "isrc": "HKI490867407",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    1
+   ]
+  },
+  {
+   "name": "CD 02/02 1234567.flac",
+   "tags": {
+    "title": "1234567",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "2",
+    "discnumber": "2"
+   },
+   "duration": 226.21,
+   "ids": {
+    "isrc": "HKI490867404",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "CD 02/03 Nothing's gonna change my love for you.flac",
+   "tags": {
+    "title": "Nothing's gonna change my love for you",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "3",
+    "discnumber": "2"
+   },
+   "duration": 209.44,
+   "ids": {
+    "isrc": "HKI490967103",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    3
+   ]
+  },
+  {
+   "name": "CD 02/04 The Moon Represents My Heart.flac",
+   "tags": {
+    "title": "The Moon Represents My Heart",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "4",
+    "discnumber": "2"
+   },
+   "duration": 204.75,
+   "ids": {
+    "isrc": "HKI490967111",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "CD 02/05 Red Bean.flac",
+   "tags": {
+    "title": "Red Bean",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "5",
+    "discnumber": "2"
+   },
+   "duration": 236.09,
+   "ids": {
+    "isrc": "HKI490967101",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    5
+   ]
+  },
+  {
+   "name": "CD 02/06 Wonderful tonight.flac",
+   "tags": {
+    "title": "Wonderful tonight",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "6",
+    "discnumber": "2"
+   },
+   "duration": 224.07,
+   "ids": {
+    "isrc": "HKI490967109",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    6
+   ]
+  },
+  {
+   "name": "CD 02/07 You are the sunshine of my life.flac",
+   "tags": {
+    "title": "You are the sunshine of my life",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "7",
+    "discnumber": "2"
+   },
+   "duration": 183.52,
+   "ids": {
+    "isrc": "HKI490967102",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    7
+   ]
+  },
+  {
+   "name": "CD 02/08 Wife Of Master Ip ([feat. Ghost Style]) (feat. Ghost Style).flac",
+   "tags": {
+    "title": "Wife Of Master Ip ([feat. Ghost Style]) (feat. Ghost Style)",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "8",
+    "discnumber": "2"
+   },
+   "duration": 185.16,
+   "ids": {
+    "isrc": "HKI491167105",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    8
+   ]
+  },
+  {
+   "name": "CD 02/09 If You Think (feat. Xu Jia Ying).flac",
+   "tags": {
+    "title": "If You Think (feat. Xu Jia Ying)",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "9",
+    "discnumber": "2"
+   },
+   "duration": 220.11,
+   "ids": {
+    "isrc": "HKI491167108",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    9
+   ]
+  },
+  {
+   "name": "CD 02/10 Finally.flac",
+   "tags": {
+    "title": "Finally",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "10",
+    "discnumber": "2"
+   },
+   "duration": 380.0,
+   "ids": {
+    "isrc": "HKI491167102",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    10
+   ]
+  },
+  {
+   "name": "CD 02/11 Because Of You.flac",
+   "tags": {
+    "title": "Because Of You",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "11",
+    "discnumber": "2"
+   },
+   "duration": 224.83,
+   "ids": {
+    "isrc": "HKI491167101",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    11
+   ]
+  },
+  {
+   "name": "CD 02/12 Lovers Policy.flac",
+   "tags": {
+    "title": "Lovers Policy",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "12",
+    "discnumber": "2"
+   },
+   "duration": 243.32,
+   "ids": {
+    "isrc": "HKI491167106",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    12
+   ]
+  },
+  {
+   "name": "CD 02/13 Close to you.flac",
+   "tags": {
+    "title": "Close to you",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "13",
+    "discnumber": "2"
+   },
+   "duration": 246.23,
+   "ids": {
+    "isrc": "HKI491267102",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "CD 02/14 Romeo.flac",
+   "tags": {
+    "title": "Romeo",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "14",
+    "discnumber": "2"
+   },
+   "duration": 211.97,
+   "ids": {
+    "isrc": "HKI491267104",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    14
+   ]
+  },
+  {
+   "name": "CD 02/15 Love Instantly.flac",
+   "tags": {
+    "title": "Love Instantly",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "15",
+    "discnumber": "2"
+   },
+   "duration": 259.64,
+   "ids": {
+    "isrc": "HKI491267103",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    15
+   ]
+  },
+  {
+   "name": "CD 02/16 BB88.flac",
+   "tags": {
+    "title": "BB88",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "16",
+    "discnumber": "2"
+   },
+   "duration": 198.71,
+   "ids": {
+    "isrc": "HKI491267101",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    16
+   ]
+  },
+  {
+   "name": "CD 02/17 Definition of Love.flac",
+   "tags": {
+    "title": "Definition of Love",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "17",
+    "discnumber": "2"
+   },
+   "duration": 239.12,
+   "ids": {
+    "isrc": "HKI491267105",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    17
+   ]
+  },
+  {
+   "name": "CD 02/18 Playful.flac",
+   "tags": {
+    "title": "Playful",
+    "artist": "Khalil Fong",
+    "album": "The Soulboy Collection",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "18",
+    "discnumber": "2"
+   },
+   "duration": 233.07,
+   "ids": {
+    "isrc": "HKI491067101",
+    "barcode": "0825646346097"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    18
+   ]
+  }
+ ]
+}

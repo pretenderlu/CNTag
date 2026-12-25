@@ -314,5 +314,19 @@ class MusicBrainzCatalogTests(unittest.TestCase):
         self.assertEqual(len(tracks2), 1)
 
 
+    @patch("cntag.catalog_musicbrainz.mb_release_group_best_release")
+    @patch("cntag.encyclopedia._mb_artist_albums")
+    @patch("cntag.encyclopedia._mb_find_artist")
+    def test_discography_match_skips_a_concert_from_another_year(self, find_artist, albums, best_release):
+        find_artist.return_value = {"id": "art-1", "cn_name": "方大同"}
+        albums.return_value = [{"id": "rg-2008", "name": "Khalil Fong (Wonderland Live 2008)"},
+                               {"id": "rg-2011", "name": "15 live in Hong Kong"}]
+        best_release.return_value = ({"id": "rel-2011", "name": "15 live in Hong Kong"},
+                                     [{"id": "rec-1", "name": "张永成", "no": 1, "cd": 1}])
+        found = mb.mb_resolve_album("15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+                                    "Khalil Fong", 30, ScanOptions(delay=0), cn_artist="方大同")
+        self.assertIsNotNone(found)
+        self.assertEqual(best_release.call_args.args[0], "rg-2011")
+
 if __name__ == "__main__":
     unittest.main()

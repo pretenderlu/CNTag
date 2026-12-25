@@ -1,0 +1,1006 @@
+{
+ "note": "真实音乐库（无内嵌标识）：张敬轩《酷爱张敬轩演唱会》，三碟分放在 CD1–CD3 子文件夹，普通话拼音标题，几首的艺人是嘉宾（王菀之、关楚耀、陈奕迅等）；MusicBrainz 只有第 1 碟有时长。“Boys and Girls”对应的曲名是符号“♀ ♂ ♂♂ ♀♀”，只能靠曲号。",
+ "base_confidence": 0.94,
+ "album": {
+  "name": "酷爱张敬轩演唱会",
+  "artist": "张敬轩",
+  "source": "musicbrainz 4a74ad1e-c6cb-4cc7-b015-2dabc52a54a2",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "Overture",
+    "duration": 68.08,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800288"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "迷失表参道",
+    "duration": 244.41,
+    "aliases": [
+     "迷失表參道"
+    ],
+    "isrcs": [
+     "HKUV70800289"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "透露",
+    "duration": 276.16,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800290"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "追风筝的孩子",
+    "duration": 309.2,
+    "aliases": [
+     "追風箏的孩子"
+    ],
+    "isrcs": [
+     "HKUV70800291"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "断点",
+    "duration": 288.95,
+    "aliases": [
+     "斷點"
+    ],
+    "isrcs": [
+     "HKUV70800292"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "老了十岁",
+    "duration": 226.72,
+    "aliases": [
+     "老了十歲"
+    ],
+    "isrcs": [
+     "HKUV70800293"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "过云雨",
+    "duration": 266.35,
+    "aliases": [
+     "過雲雨"
+    ],
+    "isrcs": [
+     "HKUV70800294"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "骚灵情歌",
+    "duration": 318.57,
+    "aliases": [
+     "騷靈情歌"
+    ],
+    "isrcs": [
+     "HKUV70800295"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "春天",
+    "duration": 281.23,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800296"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "明了",
+    "duration": 456.84,
+    "aliases": [
+     "明瞭"
+    ],
+    "isrcs": [
+     "HKUV70800297"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 11,
+    "name": "手望",
+    "duration": 270.85,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800298"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 12,
+    "name": "巴黎没有摩天轮",
+    "duration": 228.12,
+    "aliases": [
+     "巴黎沒有摩天輪"
+    ],
+    "isrcs": [
+     "HKUV70800299"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 1,
+    "name": "♀ ♂ ♂♂ ♀♀",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800300"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 2,
+    "name": "释放",
+    "duration": null,
+    "aliases": [
+     "釋放"
+    ],
+    "isrcs": [
+     "HKUV70800301"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 3,
+    "name": "孤单公园",
+    "duration": null,
+    "aliases": [
+     "孤單公園"
+    ],
+    "isrcs": [
+     "HKUV70800302"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 4,
+    "name": "两座位跑车",
+    "duration": null,
+    "aliases": [
+     "兩座位跑車"
+    ],
+    "isrcs": [
+     "HKUV70800303"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 5,
+    "name": "遇见神",
+    "duration": null,
+    "aliases": [
+     "遇見神"
+    ],
+    "isrcs": [
+     "HKUV70800304"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 6,
+    "name": "Blessing",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800305"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 7,
+    "name": "余震 (funky version)",
+    "duration": null,
+    "aliases": [
+     "餘震 (funky version)"
+    ],
+    "isrcs": [
+     "HKUV70800306"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 8,
+    "name": "你当我什么",
+    "duration": null,
+    "aliases": [
+     "你當我什麼"
+    ],
+    "isrcs": [
+     "HKUV70800307"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 9,
+    "name": "朋友二号",
+    "duration": null,
+    "aliases": [
+     "朋友二號"
+    ],
+    "isrcs": [
+     "HKUV70800308"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 10,
+    "name": "On Fire (Have You Ever?)",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800309"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 11,
+    "name": "酷爱",
+    "duration": null,
+    "aliases": [
+     "酷愛"
+    ],
+    "isrcs": [
+     "HKUV70800310"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 12,
+    "name": "钟无艳",
+    "duration": null,
+    "aliases": [
+     "鍾無艷"
+    ],
+    "isrcs": [
+     "HKUV70800311"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 1,
+    "name": "陈百强Medley：偏偏喜欢你 / 摘星",
+    "duration": null,
+    "aliases": [
+     "陳百強Medley：偏偏喜歡你 / 摘星"
+    ],
+    "isrcs": [
+     "HKUV70800312"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 2,
+    "name": "幸福摩天轮",
+    "duration": null,
+    "aliases": [
+     "幸福摩天輪"
+    ],
+    "isrcs": [
+     "HKUV70800313"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 3,
+    "name": "夕阳无限好",
+    "duration": null,
+    "aliases": [
+     "夕陽無限好"
+    ],
+    "isrcs": [
+     "HKUV70800314"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 4,
+    "name": "幻影",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800315"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 5,
+    "name": "爱在深秋",
+    "duration": null,
+    "aliases": [
+     "愛在深秋"
+    ],
+    "isrcs": [
+     "HKUV70800316"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 6,
+    "name": "遥吻",
+    "duration": null,
+    "aliases": [
+     "遙吻"
+    ],
+    "isrcs": [
+     "HKUV70800317"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 7,
+    "name": "笑忘书",
+    "duration": null,
+    "aliases": [
+     "笑忘書"
+    ],
+    "isrcs": [
+     "HKUV70800318"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 8,
+    "name": "我的天",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800319"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 9,
+    "name": "余震",
+    "duration": null,
+    "aliases": [
+     "餘震"
+    ],
+    "isrcs": [
+     "HKUV70800320"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 10,
+    "name": "Hurt So Bad",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800321"
+    ]
+   },
+   {
+    "cd": 3,
+    "no": 11,
+    "name": "My Way",
+    "duration": null,
+    "aliases": [],
+    "isrcs": [
+     "HKUV70800322"
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "CD1/01 - Hins Cheung - Overture (Live).flac",
+   "tags": {
+    "title": "Overture",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "1",
+    "discnumber": "1"
+   },
+   "duration": 68.08,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "CD1/02 - Hins Cheung - Mi Shi Biao Can Dao (Live).flac",
+   "tags": {
+    "title": "Mi Shi Biao Can Dao",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "2",
+    "discnumber": "1"
+   },
+   "duration": 244.41,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "CD1/03 - Hins Cheung - Tou Lu (Live).flac",
+   "tags": {
+    "title": "Tou Lu",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "3",
+    "discnumber": "1"
+   },
+   "duration": 276.16,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "CD1/04 - Hins Cheung - Zhui Feng Zheng De Hai Zi (Live).flac",
+   "tags": {
+    "title": "Zhui Feng Zheng De Hai Zi",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "4",
+    "discnumber": "1"
+   },
+   "duration": 309.2,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "CD1/05 - Hins Cheung - Duan Dian (Live).flac",
+   "tags": {
+    "title": "Duan Dian",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "5",
+    "discnumber": "1"
+   },
+   "duration": 288.95,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "CD1/06 - Hins Cheung - Lao Le Shi Sui (Live).flac",
+   "tags": {
+    "title": "Lao Le Shi Sui",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "6",
+    "discnumber": "1"
+   },
+   "duration": 226.72,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    6
+   ]
+  },
+  {
+   "name": "CD1/07 - Hins Cheung - Guo Yun Yu (Live).flac",
+   "tags": {
+    "title": "Guo Yun Yu",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "7",
+    "discnumber": "1"
+   },
+   "duration": 266.35,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    7
+   ]
+  },
+  {
+   "name": "CD1/08 - Hins Cheung - Sao Ling Qing Ge (Live).flac",
+   "tags": {
+    "title": "Sao Ling Qing Ge",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "8",
+    "discnumber": "1"
+   },
+   "duration": 318.57,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "CD1/09 - Hins Cheung - Chun Tian (Live).flac",
+   "tags": {
+    "title": "Chun Tian",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "9",
+    "discnumber": "1"
+   },
+   "duration": 281.23,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    9
+   ]
+  },
+  {
+   "name": "CD1/10 - Hins Cheung - Ming Liao (Live).flac",
+   "tags": {
+    "title": "Ming Liao",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "10",
+    "discnumber": "1"
+   },
+   "duration": 456.84,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    10
+   ]
+  },
+  {
+   "name": "CD1/11 - Hins Cheung - Shou Wang (Live).flac",
+   "tags": {
+    "title": "Shou Wang",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "11",
+    "discnumber": "1"
+   },
+   "duration": 270.85,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    11
+   ]
+  },
+  {
+   "name": "CD1/12 - Ivana Wong - Ba Li Mei You Mo Tian Lun (Live).flac",
+   "tags": {
+    "title": "Ba Li Mei You Mo Tian Lun",
+    "artist": "Ivana Wong",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "12",
+    "discnumber": "1"
+   },
+   "duration": 228.12,
+   "disc_folder": 1,
+   "expect": [
+    1,
+    12
+   ]
+  },
+  {
+   "name": "CD2/01 - Hins Cheung - Boys and Girls (Live).flac",
+   "tags": {
+    "title": "Boys and Girls",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "1",
+    "discnumber": "2"
+   },
+   "duration": 127.53,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    1
+   ]
+  },
+  {
+   "name": "CD2/02 - Hins Cheung - Shi Fang (Live).flac",
+   "tags": {
+    "title": "Shi Fang",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "2",
+    "discnumber": "2"
+   },
+   "duration": 257.53,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "CD2/03 - Hins Cheung - Gu Dan Gong Yuan (Live).flac",
+   "tags": {
+    "title": "Gu Dan Gong Yuan",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "3",
+    "discnumber": "2"
+   },
+   "duration": 220.79,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    3
+   ]
+  },
+  {
+   "name": "CD2/04 - Hins Cheung - Liang Zuo Wei Pao Che (Live).flac",
+   "tags": {
+    "title": "Liang Zuo Wei Pao Che",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "4",
+    "discnumber": "2"
+   },
+   "duration": 560.25,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "CD2/05 - Hins Cheung - Yu Jian Shen (Live).flac",
+   "tags": {
+    "title": "Yu Jian Shen",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "5",
+    "discnumber": "2"
+   },
+   "duration": 222.65,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    5
+   ]
+  },
+  {
+   "name": "CD2/06 - Hins Cheung - Blessing (Live).flac",
+   "tags": {
+    "title": "Blessing",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "6",
+    "discnumber": "2"
+   },
+   "duration": 407.53,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    6
+   ]
+  },
+  {
+   "name": "CD2/07 - Hins Cheung - Yu Zhen (Live).flac",
+   "tags": {
+    "title": "Yu Zhen",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "7",
+    "discnumber": "2"
+   },
+   "duration": 215.16,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    7
+   ]
+  },
+  {
+   "name": "CD2/08 - Kelvin Kwan - Ni Dang Wo Shen Mo (Live).flac",
+   "tags": {
+    "title": "Ni Dang Wo Shen Mo",
+    "artist": "Kelvin Kwan",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "8",
+    "discnumber": "2"
+   },
+   "duration": 273.24,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    8
+   ]
+  },
+  {
+   "name": "CD2/09 - Jian Hong Deng - Peng You Er Hao (Live).flac",
+   "tags": {
+    "title": "Peng You Er Hao",
+    "artist": "Jian Hong Deng",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "9",
+    "discnumber": "2"
+   },
+   "duration": 212.61,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    9
+   ]
+  },
+  {
+   "name": "CD2/10 - Hins Cheung - On Fire (Have You Ever-) (Live).flac",
+   "tags": {
+    "title": "On Fire (Have You Ever?)",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "10",
+    "discnumber": "2"
+   },
+   "duration": 228.89,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    10
+   ]
+  },
+  {
+   "name": "CD2/11 - Hins Cheung - Ku Ai (Live).flac",
+   "tags": {
+    "title": "Ku Ai",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "11",
+    "discnumber": "2"
+   },
+   "duration": 271.32,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    11
+   ]
+  },
+  {
+   "name": "CD2/12 - Hins Cheung - Zhong Wu Yan (Live).flac",
+   "tags": {
+    "title": "Zhong Wu Yan",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "12",
+    "discnumber": "2"
+   },
+   "duration": 259.2,
+   "disc_folder": 2,
+   "expect": [
+    2,
+    12
+   ]
+  },
+  {
+   "name": "CD3/01 - Hins Cheung - Chen Bai Qiang Medley - (Live).flac",
+   "tags": {
+    "title": "Chen Bai Qiang Medley :",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "1",
+    "discnumber": "3"
+   },
+   "duration": 341.03,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    1
+   ]
+  },
+  {
+   "name": "CD3/02 - Hins Cheung - Xing Fu Mo Tian Lun (Live).flac",
+   "tags": {
+    "title": "Xing Fu Mo Tian Lun",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "2",
+    "discnumber": "3"
+   },
+   "duration": 600.99,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    2
+   ]
+  },
+  {
+   "name": "CD3/03 - Eason Chan - Xi Yang Wu Xian Hao (Live).flac",
+   "tags": {
+    "title": "Xi Yang Wu Xian Hao",
+    "artist": "Eason Chan",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "3",
+    "discnumber": "3"
+   },
+   "duration": 248.07,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "CD3/04 - Hins Cheung - Huan Ying (Live).flac",
+   "tags": {
+    "title": "Huan Ying",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "4",
+    "discnumber": "3"
+   },
+   "duration": 414.37,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    4
+   ]
+  },
+  {
+   "name": "CD3/05 - Hins Cheung - Ai Zai Shen Qiu (Live).flac",
+   "tags": {
+    "title": "Ai Zai Shen Qiu",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "5",
+    "discnumber": "3"
+   },
+   "duration": 259.6,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    5
+   ]
+  },
+  {
+   "name": "CD3/06 - Hins Cheung - Yao Wen (Live).flac",
+   "tags": {
+    "title": "Yao Wen",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "6",
+    "discnumber": "3"
+   },
+   "duration": 236.15,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    6
+   ]
+  },
+  {
+   "name": "CD3/07 - Hins Cheung - Xiao Wang Shu (Live).flac",
+   "tags": {
+    "title": "Xiao Wang Shu",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "7",
+    "discnumber": "3"
+   },
+   "duration": 389.75,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    7
+   ]
+  },
+  {
+   "name": "CD3/08 - Hins Cheung - Wo De Tian (Live).flac",
+   "tags": {
+    "title": "Wo De Tian",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "8",
+    "discnumber": "3"
+   },
+   "duration": 283.4,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    8
+   ]
+  },
+  {
+   "name": "CD3/09 - Hins Cheung - Yu Zhen (Live).flac",
+   "tags": {
+    "title": "Yu Zhen",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "9",
+    "discnumber": "3"
+   },
+   "duration": 227.33,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    9
+   ]
+  },
+  {
+   "name": "CD3/10 - Hins Cheung - Hurt So Bad (Live).flac",
+   "tags": {
+    "title": "Hurt So Bad",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "10",
+    "discnumber": "3"
+   },
+   "duration": 462.89,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    10
+   ]
+  },
+  {
+   "name": "CD3/11 - Hins Cheung - My Way (Live).flac",
+   "tags": {
+    "title": "My Way",
+    "artist": "Hins Cheung",
+    "album": "Ku Ai Zhang Jing Xuan Yan Chang Hui (Live)",
+    "albumartist": "Hins Cheung",
+    "tracknumber": "11",
+    "discnumber": "3"
+   },
+   "duration": 332.53,
+   "disc_folder": 3,
+   "expect": [
+    3,
+    11
+   ]
+  }
+ ]
+}

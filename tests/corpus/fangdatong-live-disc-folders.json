@@ -1,0 +1,919 @@
+{
+ "note": "真实音乐库：方大同《15 香港演唱会2011》，两碟分放在 CD 01 / CD 02 子文件夹，标题是带“(15 Khalil Live in HK 2011)”后缀的拼音或英文意译（Countdown = 十九八七、Azi = 爱在），文件带 ISRC 而 MusicBrainz 曲目没有。曾经因为专辑名打分把 2008 年 Wonderland 演唱会当成这张，16 行只凭曲号被自动勾选；这里守住正确曲目表上的逐碟匹配。",
+ "base_confidence": 0.75,
+ "album": {
+  "name": "15 live in Hong Kong",
+  "artist": "方大同",
+  "source": "musicbrainz 6ff061f7-bf5a-4e81-96e5-3a73a0bba1e8",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "张永成",
+    "duration": 221.0,
+    "aliases": [
+     "張永成"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "Come Together",
+    "duration": 299.0,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "无菇朋友",
+    "duration": 244.0,
+    "aliases": [
+     "無菇朋友"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "二人游",
+    "duration": 183.0,
+    "aliases": [
+     "二人遊"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "Over",
+    "duration": 445.0,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "Take me",
+    "duration": 307.0,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "Gotta Make a Change",
+    "duration": 215.0,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "情胜策略",
+    "duration": 255.0,
+    "aliases": [
+     "情勝策略"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "自以为",
+    "duration": 229.0,
+    "aliases": [
+     "自以為"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "因为你",
+    "duration": 217.0,
+    "aliases": [
+     "因為你"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 11,
+    "name": "昙花",
+    "duration": 350.0,
+    "aliases": [
+     "曇花"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 12,
+    "name": "认识你",
+    "duration": 245.0,
+    "aliases": [
+     "認識你"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 13,
+    "name": "十九八七",
+    "duration": 329.0,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 14,
+    "name": "三人游",
+    "duration": 280.0,
+    "aliases": [
+     "三人遊"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 15,
+    "name": "四人游",
+    "duration": 241.0,
+    "aliases": [
+     "四人遊"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 16,
+    "name": "小小虫",
+    "duration": 268.0,
+    "aliases": [
+     "小小蟲"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 1,
+    "name": "100种表情",
+    "duration": 208.0,
+    "aliases": [
+     "100種表情"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 2,
+    "name": "爱在",
+    "duration": 334.0,
+    "aliases": [
+     "愛在"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 3,
+    "name": "黑洞里",
+    "duration": 215.0,
+    "aliases": [
+     "黑洞裡"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 4,
+    "name": "Singalongsong",
+    "duration": 235.0,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 5,
+    "name": "忘了美丽",
+    "duration": 289.0,
+    "aliases": [
+     "忘了美麗"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 6,
+    "name": "南音",
+    "duration": 264.0,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 7,
+    "name": "手拖手",
+    "duration": 237.0,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 8,
+    "name": "够不够",
+    "duration": 230.0,
+    "aliases": [
+     "夠不夠"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 9,
+    "name": "玩乐",
+    "duration": 332.0,
+    "aliases": [
+     "玩樂"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 10,
+    "name": "Rosy",
+    "duration": 260.0,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 11,
+    "name": "爱爱爱",
+    "duration": 207.0,
+    "aliases": [
+     "愛愛愛"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 12,
+    "name": "Love Song",
+    "duration": 357.0,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 13,
+    "name": "好不容易",
+    "duration": 514.0,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 14,
+    "name": "Wonderful Tonight",
+    "duration": 250.0,
+    "aliases": []
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "CD 01/01 Zhang Yong Cheng (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Zhang Yong Cheng (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "1",
+    "discnumber": "1"
+   },
+   "duration": 220.55,
+   "ids": {
+    "isrc": "HKI491167301",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "CD 01/02 Come Together (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Come Together (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "2",
+    "discnumber": "1"
+   },
+   "duration": 299.32,
+   "ids": {
+    "isrc": "HKI491167302",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "CD 01/03 Wu Gu Peng You (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Wu Gu Peng You (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "3",
+    "discnumber": "1"
+   },
+   "duration": 244.31,
+   "ids": {
+    "isrc": "HKI491167303",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "CD 01/04 Er Ren You (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Er Ren You (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "4",
+    "discnumber": "1"
+   },
+   "duration": 182.51,
+   "ids": {
+    "isrc": "HKI491167304",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "CD 01/05 Over (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Over (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "5",
+    "discnumber": "1"
+   },
+   "duration": 445.07,
+   "ids": {
+    "isrc": "HKI491167305",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "CD 01/06 Take Me (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Take Me (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "6",
+    "discnumber": "1"
+   },
+   "duration": 307.01,
+   "ids": {
+    "isrc": "HKI491167306",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    6
+   ]
+  },
+  {
+   "name": "CD 01/07 Gotta Make A Change (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Gotta Make A Change (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "7",
+    "discnumber": "1"
+   },
+   "duration": 214.76,
+   "ids": {
+    "isrc": "HKI491167307",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    7
+   ]
+  },
+  {
+   "name": "CD 01/08 Qing Sheng Ce Lue (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Qing Sheng Ce Lue (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "8",
+    "discnumber": "1"
+   },
+   "duration": 254.68,
+   "ids": {
+    "isrc": "HKI491167308",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "CD 01/09 Zi Yi Wei (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Zi Yi Wei (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "9",
+    "discnumber": "1"
+   },
+   "duration": 229.49,
+   "ids": {
+    "isrc": "HKI491167309",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    9
+   ]
+  },
+  {
+   "name": "CD 01/10 Yin Wei Ni (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Yin Wei Ni (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "10",
+    "discnumber": "1"
+   },
+   "duration": 216.76,
+   "ids": {
+    "isrc": "HKI491167310",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    10
+   ]
+  },
+  {
+   "name": "CD 01/11 Tan Hua (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Tan Hua (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "11",
+    "discnumber": "1"
+   },
+   "duration": 350.13,
+   "ids": {
+    "isrc": "HKI491167311",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    11
+   ]
+  },
+  {
+   "name": "CD 01/12 Ren Shi Ni (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Ren Shi Ni (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "12",
+    "discnumber": "1"
+   },
+   "duration": 245.29,
+   "ids": {
+    "isrc": "HKI491167312",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    12
+   ]
+  },
+  {
+   "name": "CD 01/13 Countdown (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Countdown (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "13",
+    "discnumber": "1"
+   },
+   "duration": 328.89,
+   "ids": {
+    "isrc": "HKI491167313",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    13
+   ]
+  },
+  {
+   "name": "CD 01/14 San Ren You (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "San Ren You (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "14",
+    "discnumber": "1"
+   },
+   "duration": 279.75,
+   "ids": {
+    "isrc": "HKI491167314",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    14
+   ]
+  },
+  {
+   "name": "CD 01/15 Si Ren You (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Si Ren You (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "15",
+    "discnumber": "1"
+   },
+   "duration": 241.01,
+   "ids": {
+    "isrc": "HKI491167315",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    15
+   ]
+  },
+  {
+   "name": "CD 01/16 Xiao Xiao Chong (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Xiao Xiao Chong (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "16",
+    "discnumber": "1"
+   },
+   "duration": 267.6,
+   "ids": {
+    "isrc": "HKI491167316",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 1,
+   "expect": [
+    1,
+    16
+   ]
+  },
+  {
+   "name": "CD 02/01 100 Zhong Bian Qing (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "100 Zhong Bian Qing (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "1",
+    "discnumber": "2"
+   },
+   "duration": 207.96,
+   "ids": {
+    "isrc": "HKI491167317",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    1
+   ]
+  },
+  {
+   "name": "CD 02/02 Azi (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Azi (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "2",
+    "discnumber": "2"
+   },
+   "duration": 333.57,
+   "ids": {
+    "isrc": "HKI491167318",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "CD 02/03 Hei Dong Li (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Hei Dong Li (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "3",
+    "discnumber": "2"
+   },
+   "duration": 215.23,
+   "ids": {
+    "isrc": "HKI491167319",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    3
+   ]
+  },
+  {
+   "name": "CD 02/04 Singalongsong (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Singalongsong (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "4",
+    "discnumber": "2"
+   },
+   "duration": 235.03,
+   "ids": {
+    "isrc": "HKI491167320",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "CD 02/05 Beautiful (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Beautiful (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "5",
+    "discnumber": "2"
+   },
+   "duration": 289.35,
+   "ids": {
+    "isrc": "HKI491167321",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    5
+   ]
+  },
+  {
+   "name": "CD 02/06 Nan Yin (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Nan Yin (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "6",
+    "discnumber": "2"
+   },
+   "duration": 263.89,
+   "ids": {
+    "isrc": "HKI491167322",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    6
+   ]
+  },
+  {
+   "name": "CD 02/07 Sou Tuo Sou (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Sou Tuo Sou (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "7",
+    "discnumber": "2"
+   },
+   "duration": 236.71,
+   "ids": {
+    "isrc": "HKI491167323",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    7
+   ]
+  },
+  {
+   "name": "CD 02/08 How It Feels (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "How It Feels (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "8",
+    "discnumber": "2"
+   },
+   "duration": 230.03,
+   "ids": {
+    "isrc": "HKI491167324",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    8
+   ]
+  },
+  {
+   "name": "CD 02/09 Wan Le (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Wan Le (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "9",
+    "discnumber": "2"
+   },
+   "duration": 332.28,
+   "ids": {
+    "isrc": "HKI491167325",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    9
+   ]
+  },
+  {
+   "name": "CD 02/10 Rosy (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Rosy (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "10",
+    "discnumber": "2"
+   },
+   "duration": 259.95,
+   "ids": {
+    "isrc": "HKI491167326",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    10
+   ]
+  },
+  {
+   "name": "CD 02/11 Ai Ai Ai (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Ai Ai Ai (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "11",
+    "discnumber": "2"
+   },
+   "duration": 207.35,
+   "ids": {
+    "isrc": "HKI491167327",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    11
+   ]
+  },
+  {
+   "name": "CD 02/12 Love Song (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Love Song (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "12",
+    "discnumber": "2"
+   },
+   "duration": 357.37,
+   "ids": {
+    "isrc": "HKI491167328",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    12
+   ]
+  },
+  {
+   "name": "CD 02/13 Hao Bu Rong Yi (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Hao Bu Rong Yi (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "13",
+    "discnumber": "2"
+   },
+   "duration": 514.27,
+   "ids": {
+    "isrc": "HKI491167329",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    13
+   ]
+  },
+  {
+   "name": "CD 02/14 Wonderful tonight (15 Khalil Live in HK 2011).flac",
+   "tags": {
+    "title": "Wonderful tonight (15 Khalil Live in HK 2011)",
+    "artist": "Khalil Fong",
+    "album": "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)",
+    "albumartist": "Khalil Fong",
+    "genre": "Pop",
+    "tracknumber": "14",
+    "discnumber": "2"
+   },
+   "duration": 249.51,
+   "ids": {
+    "isrc": "HKI491167330",
+    "barcode": "0825646615124"
+   },
+   "disc_folder": 2,
+   "expect": [
+    2,
+    14
+   ]
+  }
+ ]
+}

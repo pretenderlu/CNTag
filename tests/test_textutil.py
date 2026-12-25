@@ -2,7 +2,14 @@ import _isolate  # noqa: F401
 import unittest
 
 from cntag.romanization import lookup_artist_alias, wade_giles_to_pinyin
-from cntag.textutil import artists_match, looks_like_pinyin, name_match_score, to_zh_cn
+from cntag.textutil import (
+    YEAR_CONFLICT_SCORE,
+    album_name_score,
+    artists_match,
+    looks_like_pinyin,
+    name_match_score,
+    to_zh_cn,
+)
 
 
 class ArtistsMatchTests(unittest.TestCase):
@@ -81,6 +88,23 @@ class NameMatchScoreTests(unittest.TestCase):
             self.assertTrue(looks_like_pinyin(text), text)
         for text in ("Sunny Day", "Rice Field", "Hoi Fut Tin Hung", "晴天", "Track 02", ""):
             self.assertFalse(looks_like_pinyin(text), text)
+
+
+class AlbumNameScoreTests(unittest.TestCase):
+    def test_different_years_are_different_albums(self):
+        self.assertGreater(name_match_score("Live 2007", "Live 2008"), 0.8)
+        self.assertLessEqual(album_name_score("Live 2007", "Live 2008"), YEAR_CONFLICT_SCORE)
+        # The 2008 concert's name loses its bracket and is then just the
+        # artist's name, which the 2011 concert's name contains.
+        query = "15 Khalil Fong Live in Hong Kong 2011 (15 Khalil Live in HK 2011)"
+        self.assertLessEqual(album_name_score(query, "Khalil Fong (Wonderland Live 2008)"), YEAR_CONFLICT_SCORE)
+        self.assertGreater(album_name_score(query, "15 live in Hong Kong"), 0.65)
+
+    def test_a_year_on_one_side_or_in_common_changes_nothing(self):
+        for query, name in (("Ku Ai (Remastered 2019)", "酷爱"), ("七里香", "七里香 (2004)"),
+                            ("2004 Wu Yu Lun Bi Yan Chang Hui", "2004无与伦比演唱会 (2005 Edition)"),
+                            ("1234567", "1234567")):
+            self.assertEqual(album_name_score(query, name), name_match_score(query, name), (query, name))
 
 
 class SimplifiedConversionTests(unittest.TestCase):

@@ -54,7 +54,7 @@ from .http import cancelled
 from .i18n import tr
 from .models import Candidate, Resolution
 from .romanization import lookup_artist_alias
-from .textutil import has_cjk, most_common_name, name_match_score, to_zh_cn
+from .textutil import album_name_score, has_cjk, most_common_name, to_zh_cn
 
 _FOLDER_NOISE_RE = re.compile(
     r"(?:\s*[\[(](?:19|20)\d{2}[\])]|\s*[\[(](?:flac|mp3|wav|alac|aac|320k|lossless|hi-res|24bit|cd\d*)[\])])+",
@@ -306,7 +306,7 @@ def _encyclopedia_resolve(raw_album: str, raw_artist: str,
             cand_names = [alb.get("name") or ""] + (alb.get("aliases") or [])
             cand_names = [n for n in cand_names if n]
             for nm in cand_names:
-                score = name_match_score(raw_album, nm)
+                score = album_name_score(raw_album, nm)
                 if best is None or score > best[2]:
                     cn = alb.get("cn_name") or next(
                         (n for n in cand_names if has_cjk(n)), None

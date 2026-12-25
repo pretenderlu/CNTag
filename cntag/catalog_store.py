@@ -14,11 +14,11 @@ from typing import Callable
 from .http import cancelled
 from .models import Candidate
 from .romanization import lookup_artist_alias
-from .textutil import artists_match, has_cjk, name_match_score
+from .textutil import album_name_score, artists_match, has_cjk
 
 
 def score_album(rank: int, alb: dict, query_album: str, query_artist: str, target_count: int) -> float:
-    ns = name_match_score(query_album, alb.get("name", "")) if query_album else 0.5
+    ns = album_name_score(query_album, alb.get("name", "")) if query_album else 0.5
     am = artists_match(query_artist, alb.get("artist_name", "")) if query_artist else None
     artist_score = {True: 1.0, None: 0.5}.get(am, 0.0)
     tc = alb.get("track_count") or 0

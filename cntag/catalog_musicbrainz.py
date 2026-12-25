@@ -25,7 +25,7 @@ from .http import cancelled
 from .matching import duration_match_ratio
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
-from .textutil import artists_match, duration_seconds, has_cjk, name_match_score, parse_int, to_zh_cn
+from .textutil import album_name_score, artists_match, duration_seconds, has_cjk, parse_int, to_zh_cn
 
 _MB_CACHE_TTL = 30 * 24 * 3600
 _MB_EMPTY_TTL = 3 * 24 * 3600
@@ -608,7 +608,7 @@ def mb_resolve_album(
                     for nm in names:
                         if not nm:
                             continue
-                        sc = name_match_score(q, nm)
+                        sc = album_name_score(q, nm)
                         if sc > best_score:
                             best_score = sc
                             best_rg = rg
@@ -637,7 +637,7 @@ def mb_resolve_album(
         if artist_q and artists_match(artist_q, rg_artist) is False:
             continue
         ns = max(
-            name_match_score(q, rg_title)
+            album_name_score(q, rg_title)
             for q in {x for x in (album_q, raw_album) if x}
         )
         mb_sc = int(rg.get("score") or 0) / 100.0
@@ -695,7 +695,7 @@ def mb_search_candidates(
         seen_rg.add(rg_id)
         title = rg.get("title") or ""
         art = _artist_credit_name(rg.get("artist-credit"), opts.simplified)
-        ns = name_match_score(album, title) if album else 0.5
+        ns = album_name_score(album, title) if album else 0.5
         mb_sc = int(rg.get("score") or 0) / 100.0
         sc = ns * 0.55 + mb_sc * 0.35 + max(0.0, 1.0 - idx * 0.1) * 0.10
         rg_pool.append((sc, rg_id, title, art or cn_artist))
@@ -710,7 +710,7 @@ def mb_search_candidates(
                 if not rg_id or rg_id in seen_rg:
                     continue
                 names = [rg.get("name") or ""] + list(rg.get("aliases") or [])
-                ns = max((name_match_score(album, nm) for nm in names if nm), default=0.0) if album else 0.45
+                ns = max((album_name_score(album, nm) for nm in names if nm), default=0.0) if album else 0.45
                 if album and ns < 0.45:
                     continue
                 seen_rg.add(rg_id)

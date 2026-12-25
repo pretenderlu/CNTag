@@ -7,6 +7,7 @@ from pathlib import Path
 from .models import AlbumGroup, Candidate, Row, TaggedFile, Track, track_order
 from .tags import TAG_FIELDS
 from .textutil import (
+    album_name_score,
     artists_match,
     fold_key,
     has_cjk,
@@ -608,7 +609,7 @@ def match_single_in_catalog(
         if not tname or not (has_cjk(tname) or has_cjk(trk.get("artist_name", ""))):
             continue
         ts = max((_title_score(q, trk) for q in title_queries), default=0.0)
-        alb_s = name_match_score(raw_album, trk.get("album_name", "")) if raw_album else 0.0
+        alb_s = album_name_score(raw_album, trk.get("album_name", "")) if raw_album else 0.0
         diff = duration_diff(file_dur, trk.get("duration"))
 
         # Must have either strong title match, moderate title + duration/album corroboration,

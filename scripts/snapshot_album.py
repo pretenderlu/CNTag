@@ -2,9 +2,11 @@
 
     python scripts/snapshot_album.py FOLDER [--source musicbrainz --id RELEASE_ID] [-o CASE.json]
 
-Reads tags and durations from the audio files in FOLDER. With --source/--id the
-album's tracklist is fetched from that catalog (network) and `expect` is
-pre-filled from the matcher's current assignment; review every `expect` by hand.
+Reads tags, durations and embedded identifiers from the audio files in FOLDER,
+including disc subfolders (CD1, Disc 2…) the way a scan merges them. With
+--source/--id the album's tracklist is fetched from that catalog (network) and
+`expect` is pre-filled from the matcher's current assignment; review every
+`expect` by hand.
 """
 from __future__ import annotations
 
@@ -16,11 +18,32 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from cntag.library import group_albums  # noqa: E402
 from cntag.matching import build_rows  # noqa: E402
 from cntag.models import KNOWN_SOURCES, AlbumGroup, Candidate, ScanOptions  # noqa: E402
 from cntag.resolve import album_detail  # noqa: E402
 from cntag.scanner import load_tagged  # noqa: E402
-from cntag.tags import MUSIC_EXTS, NUMBER_FIELDS, TAG_FIELDS  # noqa: E402
+from cntag.tags import NUMBER_FIELDS, TAG_FIELDS  # noqa: E402
+
+
+def _file_entry(folder: Path, group: AlbumGroup, path: Path, tags: dict) -> dict:
+    entry = {"name": path.relative_to(folder).as_posix(),
+             "tags": {f: tags[f] for f in TAG_FIELDS + NUMBER_FIELDS if tags.get(f)},
+             "duration": tags.get("_duration")}
+    if tags.get("_ids"):
+        entry["ids"] = tags["_ids"]
+    if path in group.disc_of:
+        entry["disc_folder"] = group.disc_of[path]
+    entry["expect"] = None
+    return entry
+
+
+def _track_entry(track) -> dict:
+    entry = {"cd": track.get("cd") or 1, "no": track.get("no"), "name": track.get("name", ""),
+             "duration": track.get("duration"), "aliases": track.get("aliases") or []}
+    if track.get("isrcs"):
+        entry["isrcs"] = track["isrcs"]
+    return entry
 
 
 def main() -> int:
@@ -28,23 +51,21 @@ def main() -> int:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--source", choices=KNOWN_SOURCES)
     parser.add_argument("--id", dest="album_id")
+    parser.add_argument("--confidence", type=float, default=0.9,
+                        help="the album resolution's score, as the scan gave it (default 0.9)")
     parser.add_argument("-o", "--output", type=Path)
     args = parser.parse_args()
 
-    files = sorted(p for p in args.folder.iterdir() if p.suffix.lower() in MUSIC_EXTS)
-    if not files:
+    folder = args.folder.resolve()
+    group = next((g for g in group_albums(folder) if g.folder == folder), None)
+    if group is None:
         parser.error(f"no audio files in {args.folder}")
-    tagged = load_tagged(files)
+    tagged = load_tagged(group.files)
     case = {
         "note": "TODO: what this case guards against",
+        "base_confidence": args.confidence,
         "album": {"name": "", "artist": "", "source": "", "tracks": []},
-        "files": [
-            {"name": path.name,
-             "tags": {f: tags[f] for f in TAG_FIELDS + NUMBER_FIELDS if tags.get(f)},
-             "duration": tags.get("_duration"),
-             "expect": None}
-            for path, tags in tagged
-        ],
+        "files": [_file_entry(folder, group, path, tags) for path, tags in tagged],
     }
 
     if args.source and args.album_id:
@@ -55,14 +76,12 @@ def main() -> int:
         case["album"] = {
             "name": album.get("name", ""), "artist": album.get("artist_name", ""),
             "source": f"{args.source} {args.album_id}",
-            "tracks": [{"cd": t.get("cd") or 1, "no": t.get("no"), "name": t.get("name", ""),
-                        "duration": t.get("duration"), "aliases": t.get("aliases") or []}
-                       for t in tracks],
+            "tracks": [_track_entry(t) for t in tracks],
         }
         by_id = {str(t.get("id")): [t.get("cd") or 1, t.get("no")] for t in tracks}
         candidate = Candidate(source=args.source, album_id=args.album_id, name=album.get("name", ""),
                               artist=album.get("artist_name", ""), track_count=len(tracks), tracks=tracks)
-        rows = build_rows(AlbumGroup(folder=args.folder, files=files), tagged, candidate, 0.95, opts)
+        rows = build_rows(group, tagged, candidate, args.confidence, opts)
         for entry, row in zip(case["files"], rows, strict=True):
             entry["expect"] = by_id.get(str(row.external_id))
 

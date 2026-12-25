@@ -17,7 +17,7 @@ from .http import Cooldown, RateLimiter, cancelled, fetch_cached, http_session
 from .matching import duration_match_ratio
 from .models import Candidate, Track
 from .romanization import lookup_artist_alias
-from .textutil import artists_match, has_cjk, name_match_score, to_zh_cn
+from .textutil import album_name_score, artists_match, has_cjk, to_zh_cn
 
 DISCOGS_API_BASE = "https://api.discogs.com"
 _DISCOGS_CACHE_TTL = 30 * 24 * 3600
@@ -238,7 +238,7 @@ def _rank_search_results(results: list[dict], album_q: str, artist_q: str) -> li
         r_artist = parts[0] if len(parts) == 2 else ""
         r_album = parts[1] if len(parts) == 2 else full_title
         cjk_bonus = 0.25 if has_cjk(full_title) else 0.0
-        ns = name_match_score(album_q, r_album) if album_q else 0.5
+        ns = album_name_score(album_q, r_album) if album_q else 0.5
         am = artists_match(artist_q, r_artist) if artist_q else None
         if am is False:
             continue

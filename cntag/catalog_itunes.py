@@ -19,7 +19,7 @@ from .http import Cooldown, RateLimiter, cancellable_sleep, cancelled, http_sess
 from .matching import duration_match_ratio
 from .models import Candidate, Track, track_order
 from .romanization import lookup_artist_alias
-from .textutil import artists_match, duration_seconds, has_cjk, name_match_score, normalize_text, to_zh_cn
+from .textutil import album_name_score, artists_match, duration_seconds, has_cjk, name_match_score, normalize_text, to_zh_cn
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
 ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup"
@@ -441,7 +441,7 @@ def itunes_translate_album(raw_album: str, raw_artist: str, target_count: int,
 
             def s_direct(a):
                 base = _score_album_candidate(albums.index(a), a.get("trackCount") or 0, target_count)
-                ns = name_match_score(raw_album, a.get("collectionName", ""))
+                ns = album_name_score(raw_album, a.get("collectionName", ""))
                 return base * 0.35 + ns * 0.35 + artist_factor(a) * 0.30
             # A wrong-artist album is only eligible when nothing else is —
             # its score can then never reach the 0.85 early-return below.
@@ -466,7 +466,7 @@ def itunes_translate_album(raw_album: str, raw_artist: str, target_count: int,
         if cands:
             window = [a for a in cands if abs((a.get("trackCount") or 0) - target_count) <= 2]
             pool = window if window else cands
-            scored = [(a, name_match_score(raw_album, a.get("collectionName", ""))) for a in pool]
+            scored = [(a, album_name_score(raw_album, a.get("collectionName", ""))) for a in pool]
             scored.sort(key=lambda x: x[1], reverse=True)
             if scored and scored[0][1] >= 0.7:
                 best, ns = scored[0]
@@ -712,7 +712,7 @@ def itunes_search_candidates(album: str, artist: str, local_count: int, opts,
                 tc_score = 1.0 if tc_diff == 0 else (0.85 if tc_diff <= 1 else 0.5)
             else:
                 tc_score = 0.6
-            ns = name_match_score(album, a.get("collectionName", "")) if album else 0.5
+            ns = album_name_score(album, a.get("collectionName", "")) if album else 0.5
             score = rank_score * 0.3 + tc_score * 0.3 + ns * 0.4
             candidates.append(make_candidate(a, "direct", score))
 
@@ -723,7 +723,7 @@ def itunes_search_candidates(album: str, artist: str, local_count: int, opts,
             aid = str(a.get("collectionId", ""))
             if not aid or aid in seen:
                 continue
-            ns = name_match_score(album, a.get("collectionName", "")) if album else 0.4
+            ns = album_name_score(album, a.get("collectionName", "")) if album else 0.4
             tc = a.get("trackCount") or 0
             if target_count and abs(tc - target_count) <= 2:
                 ns += 0.15

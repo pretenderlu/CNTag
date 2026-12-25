@@ -276,6 +276,23 @@ def name_match_score(user_query: str, candidate_name: str) -> float:
     return best
 
 
+_YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+# Two album names giving different years share at most this much.
+YEAR_CONFLICT_SCORE = 0.3
+
+
+def album_name_score(query: str, album_name: str) -> float:
+    """name_match_score for album names, plus one rule: when both names give
+    a year and no year is in both, they are different albums (`Live 2007` and
+    `Live 2008`, a 2011 concert and a 2008 one), however alike the rest reads."""
+    score = name_match_score(query, album_name)
+    query_years = set(_YEAR_RE.findall(query or ""))
+    album_years = set(_YEAR_RE.findall(album_name or ""))
+    if query_years and album_years and not query_years & album_years:
+        return min(score, YEAR_CONFLICT_SCORE)
+    return score
+
+
 _ARTIST_SPLIT_RE = re.compile(r"\s*(?:/|、|&|,|，|;|；|\bfeat\.?\b|\bfeaturing\b)\s*", re.I)
 _ARTIST_STRIP_RE = re.compile("[^0-9a-zA-Z\u4e00-\u9fff]+")
 

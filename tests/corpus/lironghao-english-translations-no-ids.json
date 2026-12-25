@@ -1,0 +1,286 @@
+{
+ "note": "真实音乐库（无内嵌标识）：李荣浩《耳朵》，标题全是英文意译（Quarrelsome Lovers = 王牌冤家），只能靠曲号和时长；MusicBrainz 上“贝贝”的时长只有 5 秒。",
+ "base_confidence": 0.9,
+ "album": {
+  "name": "耳朵",
+  "artist": "李荣浩",
+  "source": "musicbrainz 1ee6a083-7ca6-44d5-a41b-ea5e8dce934b",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "王牌冤家",
+    "duration": 243.0,
+    "aliases": [],
+    "isrcs": [
+     "TWA531818712"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "念念又不忘",
+    "duration": 340.0,
+    "aliases": [],
+    "isrcs": [
+     "TWA531818713"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "贫穷或富有",
+    "duration": 297.0,
+    "aliases": [
+     "貧窮或富有"
+    ],
+    "isrcs": [
+     "TWA531818715"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "乐团",
+    "duration": 205.0,
+    "aliases": [
+     "樂團"
+    ],
+    "isrcs": [
+     "TWA531818717"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "我知道是你",
+    "duration": 250.0,
+    "aliases": [],
+    "isrcs": [
+     "TWA531818718"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "耳朵",
+    "duration": 241.0,
+    "aliases": [],
+    "isrcs": [
+     "TWA531818719"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "年少有为",
+    "duration": 278.0,
+    "aliases": [
+     "年少有為"
+    ],
+    "isrcs": [
+     "TWA531818714"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "成长之重量 (电影”动物世界”成长版片尾曲)",
+    "duration": 338.0,
+    "aliases": [
+     "The Weight of Life (The Theme Song of “Animal World”)",
+     "成長之重量 (電影”動物世界”成長版片尾曲)"
+    ],
+    "isrcs": [
+     "TWA531801187"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "张家明和婉君",
+    "duration": 247.0,
+    "aliases": [
+     "張家明和婉君"
+    ],
+    "isrcs": [
+     "TWA531818716"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "贝贝",
+    "duration": 5.0,
+    "aliases": [
+     "貝貝"
+    ],
+    "isrcs": [
+     "TWA531818720"
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "01 - Ronghao Li - Quarrelsome Lovers.flac",
+   "tags": {
+    "title": "Quarrelsome Lovers",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "1",
+    "discnumber": "1"
+   },
+   "duration": 243.89,
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "02 - Ronghao Li - Dwell On The Past.flac",
+   "tags": {
+    "title": "Dwell On The Past",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "2",
+    "discnumber": "1"
+   },
+   "duration": 340.93,
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "03 - Ronghao Li - Poverty Or Wealth.flac",
+   "tags": {
+    "title": "Poverty Or Wealth",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "3",
+    "discnumber": "1"
+   },
+   "duration": 297.24,
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "04 - Ronghao Li - The Band.flac",
+   "tags": {
+    "title": "The Band",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "4",
+    "discnumber": "1"
+   },
+   "duration": 205.15,
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "05 - Ronghao Li - I Know It's You.flac",
+   "tags": {
+    "title": "I Know It's You",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "5",
+    "discnumber": "1"
+   },
+   "duration": 250.57,
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "06 - Ronghao Li - Ear.flac",
+   "tags": {
+    "title": "Ear",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "6",
+    "discnumber": "1"
+   },
+   "duration": 241.27,
+   "expect": [
+    1,
+    6
+   ]
+  },
+  {
+   "name": "07 - Ronghao Li - If I Were Young.flac",
+   "tags": {
+    "title": "If I Were Young",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "7",
+    "discnumber": "1"
+   },
+   "duration": 279.15,
+   "expect": [
+    1,
+    7
+   ]
+  },
+  {
+   "name": "08 - Ronghao Li - The Weight Of Life (The Theme Song Of -Animal Worl.flac",
+   "tags": {
+    "title": "The Weight Of Life (The Theme Song Of \"Animal World\")",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "8",
+    "discnumber": "1"
+   },
+   "duration": 338.79,
+   "expect": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "09 - Ronghao Li - Zhang Jia Ming And Wan Jun.flac",
+   "tags": {
+    "title": "Zhang Jia Ming And Wan Jun",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "9",
+    "discnumber": "1"
+   },
+   "duration": 248.47,
+   "expect": [
+    1,
+    9
+   ]
+  },
+  {
+   "name": "10 - Ronghao Li - Babe.flac",
+   "tags": {
+    "title": "Babe",
+    "artist": "Ronghao Li",
+    "album": "Ear",
+    "albumartist": "Ronghao Li",
+    "tracknumber": "10",
+    "discnumber": "1"
+   },
+   "duration": 4.0,
+   "expect": [
+    1,
+    10
+   ]
+  }
+ ]
+}
