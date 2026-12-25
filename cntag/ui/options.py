@@ -7,7 +7,7 @@ from tkinter import ttk
 
 from ..i18n import tr
 from ..models import DEFAULT_SOURCES, ScanOptions, normalize_sources
-from .common import CARD
+from .common import BORDER, CARD
 
 COUNTRIES = ("cn", "tw", "hk", "jp", "us")
 DEFAULT_COUNTRY = "tw"
@@ -95,7 +95,7 @@ class OptionsMixin:
     def _build_options_bar(self, parent) -> None:
         self._init_option_vars()
         bar = tk.Frame(parent, bg=CARD, highlightthickness=1,
-                       highlightbackground="#E3E6EF")
+                       highlightbackground=BORDER)
         bar.pack(fill="x", pady=(self._px(12), 0))
         inner = tk.Frame(bar, bg=CARD)
         inner.pack(fill="x", padx=self._px(14), pady=self._px(8))
@@ -152,7 +152,7 @@ class OptionsMixin:
         if _float(self.threshold_var.get(), math.nan) != threshold:
             self.threshold_var.set(f"{threshold:.2f}")   # show the value actually in use
         if threshold != self._applied_threshold:
-            changed = self._recheck_by_threshold()
+            changed = self.workspace.recheck_threshold(threshold)
             if changed:
                 self.status_var.set(tr("已按新的置信度阈值重新勾选，{0} 行有变化", changed))
         self._applied_threshold = threshold
@@ -193,7 +193,7 @@ class OptionsMixin:
 
     def _set_options_state(self) -> None:
         """Disable option widgets while scanning or applying."""
-        busy = self.scanning or self.applying
+        busy = self.busy
         state = "disabled" if busy else "normal"
         for widget in self._option_widgets:
             try:

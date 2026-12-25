@@ -91,7 +91,6 @@ def apply_rounded_styles(root, style, scale: float) -> list[ImageTk.PhotoImage]:
 
     style.layout("TButton", button_layout("CNTag.Button.border"))
     style.layout("Accent.TButton", button_layout("CNTagAccent.Button.border"))
-    style.layout("Convert.TButton", button_layout("CNTagAccent.Button.border"))
     style.layout(
         "TEntry",
         [

@@ -27,7 +27,6 @@ class ThemeMixin:
         style.configure("Card.TLabel", background=CARD, foreground=INK, font=(self.cjk_font, 10))
         style.configure("Muted.Card.TLabel", background=CARD, foreground=MUTED, font=(self.cjk_font, 9))
         style.configure("Title.Card.TLabel", background=CARD, foreground=INK, font=(self.cjk_font, 14, "bold"))
-        style.configure("Match.Card.TLabel", background=CARD, foreground=MUTED, font=(self.cjk_font, 9))
         style.configure(
             "TEntry",
             fieldbackground=CARD,
@@ -98,21 +97,20 @@ class ThemeMixin:
             background=[("disabled", "#F5F6F9"), ("pressed", "#D9DDE9"), ("active", "#E3E6F0")],
             foreground=[("disabled", "#A4A8B5")],
         )
-        for button_style in ("Accent.TButton", "Convert.TButton"):
-            style.configure(
-                button_style,
-                background=ACCENT,
-                foreground="#FFFFFF",
-                font=(self.ui_semibold, 10),
-                padding=(self._px(10), self._px(10)),
-                borderwidth=0,
-                relief="flat",
-            )
-            style.map(
-                button_style,
-                background=[("disabled", "#C8C3EA"), ("pressed", "#4535B4"), ("active", ACCENT_DARK)],
-                foreground=[("disabled", "#F2F0FA")],
-            )
+        style.configure(
+            "Accent.TButton",
+            background=ACCENT,
+            foreground="#FFFFFF",
+            font=(self.ui_semibold, 10),
+            padding=(self._px(10), self._px(10)),
+            borderwidth=0,
+            relief="flat",
+        )
+        style.map(
+            "Accent.TButton",
+            background=[("disabled", "#C8C3EA"), ("pressed", "#4535B4"), ("active", ACCENT_DARK)],
+            foreground=[("disabled", "#F2F0FA")],
+        )
         style.configure(
             "Treeview",
             background=CARD,
@@ -134,22 +132,21 @@ class ThemeMixin:
         )
         style.map("Treeview", background=[("selected", "#EAE6FF")], foreground=[("selected", INK)])
         style.map("Treeview.Heading", background=[("active", "#F5F6FA")])
-        for selector_style in ("TRadiobutton", "TCheckbutton"):
-            style.configure(
-                selector_style,
-                background=CARD,
-                foreground=INK,
-                font=(self.ui_font, 10),
-                indicatorcolor="#F8F9FC",
-                selectcolor=ACCENT,
-                bordercolor="#C8CDDB",
-                focusthickness=0,
-            )
-            style.map(
-                selector_style,
-                indicatorcolor=[("active", "#EAE6FF"), ("selected", ACCENT)],
-                selectcolor=[("selected", ACCENT), ("active", ACCENT_DARK)],
-            )
+        style.configure(
+            "TCheckbutton",
+            background=CARD,
+            foreground=INK,
+            font=(self.ui_font, 10),
+            indicatorcolor="#F8F9FC",
+            selectcolor=ACCENT,
+            bordercolor="#C8CDDB",
+            focusthickness=0,
+        )
+        style.map(
+            "TCheckbutton",
+            indicatorcolor=[("active", "#EAE6FF"), ("selected", ACCENT)],
+            selectcolor=[("selected", ACCENT), ("active", ACCENT_DARK)],
+        )
         style.configure(
             "Horizontal.TProgressbar",
             troughcolor="#E8EAF2",

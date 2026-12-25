@@ -7,8 +7,16 @@ from tkinter import messagebox, ttk
 
 from ..history import apply_rows, list_history, undo
 from ..i18n import tr
+from ..models import Row
 from ..tags import NUMBER_FIELDS, TAG_FIELDS, read_tags
 from .common import CARD
+
+def _with_failures(summary: str, failures: list[tuple[str, str]]) -> str:
+    """An apply or undo summary followed by the first ten failures, if any."""
+    if not failures:
+        return summary
+    listed = "\n".join(f"· {name}：{err}" for name, err in failures[:10])
+    return summary + "\n\n" + tr("失败：\n{0}", listed)
 
 
 class ApplyMixin:
@@ -24,18 +32,19 @@ class ApplyMixin:
 
     # ------------------------------------------------------------- counting
 
-    def _checked_rows(self):
-        return self.workspace.checked_rows()
-
     def _update_apply_count(self) -> None:
-        self.apply_var.set(tr("应用到 {0} 个文件", len(self._checked_rows())))
+        self.apply_var.set(tr("应用到 {0} 个文件", len(self.workspace.checked_rows())))
         self._set_apply_state()
         self._mark_session_dirty()   # nearly every change to the results passes through here
 
+    def _refresh_busy_state(self) -> None:
+        """Enable or disable the options and the buttons for what is running."""
+        self._set_options_state()
+        self._set_apply_state()
+
     def _set_apply_state(self) -> None:
-        busy = self.scanning or self.applying
-        self.apply_button.configure(state="disabled" if busy else "normal")
-        self.undo_button.configure(state="disabled" if busy else "normal")
+        self.apply_button.configure(state="disabled" if self.busy else "normal")
+        self.undo_button.configure(state="disabled" if self.busy else "normal")
         self.scan_button.configure(state="disabled" if self.applying else "normal")
         # One album can be applied while the scan goes on: a cold scan of a
         # large library takes hours, and its finished albums don't depend
@@ -48,7 +57,7 @@ class ApplyMixin:
     # ----------------------------------------------------------------- apply
 
     def _apply(self) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             return
         targets = self.workspace.apply_targets()
         rows = [row for result in targets for row in result.rows if row.apply]
@@ -68,7 +77,7 @@ class ApplyMixin:
             return {}
         return self.workspace.folder_renames(targets)
 
-    def _apply_selected_rows(self, rows: list[dict], targets: list, single_album: bool = False) -> None:
+    def _apply_selected_rows(self, rows: list[Row], targets: list, single_album: bool = False) -> None:
         if not rows:
             messagebox.showinfo(tr("应用更改"), tr("没有选中的行。"), parent=self.root)
             return
@@ -91,8 +100,7 @@ class ApplyMixin:
             return
         self.applying = True
         self._advance_after_apply = single_album
-        self._set_options_state()
-        self._set_apply_state()
+        self._refresh_busy_state()
 
         def work():
             if folder_renames:
@@ -105,25 +113,21 @@ class ApplyMixin:
     def _finish_apply(self, report) -> None:
         self.applying = False
         self.workspace.record_apply(report, self._reread_row)
-        if self.selected_index is not None and self.selected_index < len(self.albums):
-            self._show_album(self.albums[self.selected_index])
+        if self.workspace.selected() is not None:
+            self._show_album(self.workspace.selected())
         self._refilter_albums()
         self._set_options_state()
-        self._set_apply_state()
         self._update_apply_count()
-        folders_renamed = getattr(report, "folders_renamed", 0)
-        if folders_renamed:
+        if report.folders_renamed:
             summary = tr("已写入 {0} 个文件，跳过 {1} 个，重命名 {2} 个文件、{3} 个文件夹。",
-                         report.ok, report.skipped, report.renamed, folders_renamed)
+                         report.ok, report.skipped, report.renamed, report.folders_renamed)
         else:
             summary = tr("已写入 {0} 个文件，跳过 {1} 个，重命名 {2} 个。",
                          report.ok, report.skipped, report.renamed)
         advance = self._advance_after_apply
         self._advance_after_apply = False
         if report.failures:
-            failures = "\n".join(f"· {name}：{err}" for name, err in report.failures[:10])
-            summary += "\n\n" + tr("失败：\n{0}", failures)
-            messagebox.showwarning(tr("应用结果"), summary, parent=self.root)
+            messagebox.showwarning(tr("应用结果"), _with_failures(summary, report.failures), parent=self.root)
         elif advance:
             # Working through albums one by one: report in the status bar and
             # move on to the next one waiting, instead of a dialog per album.
@@ -134,11 +138,10 @@ class ApplyMixin:
 
     def _apply_failed(self, exc) -> None:
         self.applying = False
-        self._set_options_state()
-        self._set_apply_state()
+        self._refresh_busy_state()
         messagebox.showerror(tr("应用失败"), str(exc), parent=self.root)
 
-    def _reread_row(self, row: dict) -> None:
+    def _reread_row(self, row: Row) -> None:
         """After a write, refresh the row's old_* values from disk and clear
         new_* + apply so the table shows the new baseline."""
         try:
@@ -153,7 +156,7 @@ class ApplyMixin:
     # ------------------------------------------------------------------ undo
 
     def _open_history(self) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             return
         window = tk.Toplevel(self.root)
         window.title(tr("撤销记录"))
@@ -213,41 +216,33 @@ class ApplyMixin:
                                    record.pending), parent=window):
                 return
             self.applying = True
-            self._set_options_state()
-            self._set_apply_state()
+            self._refresh_busy_state()
 
             def work():
                 return undo(record.path)
 
             def done(report):
                 self.applying = False
-                self._after_undo(report)
+                self._after_undo(report)   # also refreshes the apply buttons
                 alive = window.winfo_exists()
                 if alive:
                     refresh()
                 self._set_options_state()
-                self._set_apply_state()
-                parent = window if alive else self.root
-                folders_restored = getattr(report, "folders_renamed", 0)
-                if folders_restored:
+                if report.folders_renamed:
                     summary = tr("已还原 {0} 个文件、{1} 个文件夹，跳过 {2} 个。",
-                                 report.ok, folders_restored, report.skipped)
+                                 report.ok, report.folders_renamed, report.skipped)
                 else:
                     summary = tr("已还原 {0} 个文件，跳过 {1} 个。", report.ok, report.skipped)
-                if report.failures:
-                    failures = "\n".join(f"· {n}：{e}" for n, e in report.failures[:10])
-                    summary += "\n\n" + tr("失败：\n{0}", failures)
-                    messagebox.showwarning(tr("撤销结果"), summary, parent=parent)
-                else:
-                    messagebox.showinfo(tr("撤销结果"), summary, parent=parent)
+                show = messagebox.showwarning if report.failures else messagebox.showinfo
+                show(tr("撤销结果"), _with_failures(summary, report.failures),
+                     parent=window if alive else self.root)
 
             def failed(exc):
                 self.applying = False
                 alive = window.winfo_exists()
                 if alive:
                     refresh()
-                self._set_options_state()
-                self._set_apply_state()
+                self._refresh_busy_state()
                 messagebox.showerror(tr("撤销失败"), str(exc),
                                      parent=window if alive else self.root)
 
@@ -259,6 +254,6 @@ class ApplyMixin:
     def _after_undo(self, report) -> None:
         self.workspace.record_undo(report, self._reread_row)
         self._refilter_albums()
-        if self.selected_index is not None and self.albums:
-            self._show_album(self.albums[self.selected_index])
+        if self.workspace.selected() is not None:
+            self._show_album(self.workspace.selected())
         self._update_apply_count()

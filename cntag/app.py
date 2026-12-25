@@ -13,7 +13,7 @@ from .i18n import tr
 from .settings import load_settings, save_settings
 from .ui.apply import ApplyMixin
 from .ui.candidates import CandidatesMixin
-from .ui.common import BACKGROUND, LATEST_RELEASE_URL, _resource_path
+from .ui.common import BACKGROUND, HEADER, LATEST_RELEASE_URL, _resource_path
 from .ui.compare import CompareMixin
 from .ui.keyboard import KeyboardMixin
 from .ui.layout import LayoutMixin
@@ -42,6 +42,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
     selected_index = _workspace_state("selected_index")
     scanning = _workspace_state("scanning")
     applying = _workspace_state("applying")
+    busy = property(lambda self: self.workspace.busy)   # scanning or applying
 
     def __init__(self):
         self.workspace = Workspace()
@@ -69,7 +70,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
             self.ui_scale = max(1.0, pixels_per_inch / 96)
             self.root.tk.call("tk", "scaling", pixels_per_inch / 72)
         self._configure_window()
-        configure_native_window(self.root, "#1D1C31")
+        configure_native_window(self.root, HEADER)
         self.root.configure(bg=BACKGROUND)
         self.settings = self._load_settings()
         self.language_setting = self.settings.get("language", "auto")
@@ -116,7 +117,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
     def _reveal(self) -> None:
         self.root.update()
         try:
-            apply_native_window_style(self.root, "#1D1C31")
+            apply_native_window_style(self.root, HEADER)
         except (OSError, AttributeError):
             pass
         self.root.update_idletasks()
@@ -209,7 +210,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
             self._cancel_timers()
 
     def _close(self) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             if not messagebox.askyesno(
                     tr("正在运行"), tr("扫描或写入仍在进行，确定要退出吗？"),
                     parent=self.root):
@@ -223,7 +224,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
         self.root.destroy()
 
     def _manage_cache(self) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             messagebox.showwarning(
                 tr("缓存管理"), tr("请等待当前操作完成后再管理缓存。"), parent=self.root
             )
@@ -245,7 +246,7 @@ class CNTagApp(ThemeMixin, LayoutMixin, OptionsMixin, LibraryMixin,
 
     def _switch_language(self) -> None:
         target = "en" if i18n.language() == "zh" else "zh"
-        if self.updating or self.scanning or self.applying:
+        if self.updating or self.busy:
             messagebox.showwarning(
                 tr("无法切换语言"), tr("请等待当前操作完成后再切换语言。"), parent=self.root
             )

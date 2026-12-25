@@ -58,9 +58,9 @@ class AlbumCandidateTests(unittest.TestCase):
         self.assertEqual([t["name"] for t in chosen.tracks], ["下一句", "紧急联络人"])
 
     @patch("cntag.scanner.read_audio")
-    @patch("cntag.resolve.album_detail")
-    @patch("cntag.resolve._itunes_lookup_artist_albums")
-    @patch("cntag.resolve._itunes_artist_song_album_candidates")
+    @patch("cntag.catalog_itunes.itunes_album_detail")
+    @patch("cntag.catalog_itunes._itunes_lookup_artist_albums")
+    @patch("cntag.catalog_itunes._itunes_artist_song_album_candidates")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_lists_itunes_artist_lookup_candidates_when_song_groups_are_empty(
         self, resolve_album_two_stage, song_album_candidates, lookup_artist_albums, album_detail, read_tags
@@ -103,9 +103,9 @@ class AlbumCandidateTests(unittest.TestCase):
         self.assertEqual([t["name"] for t in candidate.tracks], ["玻璃"])
 
     @patch("cntag.scanner.read_audio")
-    @patch("cntag.resolve.album_detail")
-    @patch("cntag.resolve._itunes_lookup_artist_albums")
-    @patch("cntag.resolve._itunes_artist_song_album_candidates")
+    @patch("cntag.catalog_itunes.itunes_album_detail")
+    @patch("cntag.catalog_itunes._itunes_lookup_artist_albums")
+    @patch("cntag.catalog_itunes._itunes_artist_song_album_candidates")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_artist_catalog_candidates_use_song_groups_before_album_detail(
         self, resolve_album_two_stage, song_album_candidates, lookup_artist_albums, album_detail, read_tags
@@ -138,7 +138,7 @@ class AlbumCandidateTests(unittest.TestCase):
         self.assertEqual([t["name"] for t in candidate.tracks], ["玻璃"])
 
     @patch("cntag.scanner.read_audio")
-    @patch("cntag.resolve._itunes_artist_song_album_candidates")
+    @patch("cntag.catalog_itunes._itunes_artist_song_album_candidates")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_artist_catalog_candidates_are_ranked_and_limited_by_local_names(
         self, resolve_album_two_stage, song_album_candidates, read_tags

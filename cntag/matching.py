@@ -2,11 +2,8 @@
 from __future__ import annotations
 
 import re
-import threading
-from collections import Counter
 from pathlib import Path
 
-from .http import cancellable_sleep, cancelled, requests_sent
 from .models import AlbumGroup, Candidate, Row, TaggedFile, Track, track_order
 from .tags import TAG_FIELDS
 from .textutil import (
@@ -268,16 +265,6 @@ def _song_evidence(title_score: float, diff: float | None, artist_match: bool | 
     if diff is not None and diff <= 1.5 and artist_match is True and not romanized_title:
         return "duration"
     return "none"
-
-
-def build_song_query(tags: dict, fallback: str) -> str:
-    parts, seen = [], set()
-    for key in ("artist", "albumartist", "album", "title"):
-        v = (tags.get(key) or "").strip()
-        if v and v.lower() not in seen:
-            parts.append(v)
-            seen.add(v.lower())
-    return " ".join(parts) or fallback
 
 
 def _title_score(title: str, track: dict) -> float:
@@ -657,107 +644,6 @@ def match_single_in_catalog(
         return None, 0.0, "no-match"
     conf = round(min(0.96, max(0.75, best_total)), 2)
     return best_track, conf, best_method
-
-
-def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
-                          cancel: threading.Event | None = None,
-                          artist_override: str = "") -> list[Row]:
-    """Per-track fallback: search each file's title independently."""
-    from .resolve import search_songs
-
-    rows = []
-    for path, old in tagged:
-        if cancelled(cancel):
-            break
-        sent_before = requests_sent()
-        already_cn = has_cjk(old.get("title", "")) and has_cjk(old.get("artist", ""))
-        if already_cn and not artist_override:
-            rows.append(build_row(path, old, empty_new_tags(),
-                                  apply=False, confidence=1.0, method="already-cn"))
-            continue
-
-        title_q = (old.get("title") or "").strip() or clean_stem_title(path.stem)
-        if artist_override:
-            query = f"{artist_override} {title_q}".strip()
-            expected_artist = artist_override
-        else:
-            query = build_song_query(old, clean_stem_title(path.stem))
-            expected_artist = (old.get("albumartist") or old.get("artist") or "").strip()
-
-        best = None
-        best_score = 0.0
-        used_source = ""
-        for source in opts.sources:
-            if cancelled(cancel):
-                break
-            songs = search_songs(source, query, opts, cancel=cancel)
-            cand, score = find_top_song(
-                songs,
-                expected_title=title_q,
-                expected_artist=expected_artist,
-                expected_duration=old.get("_duration"),
-            )
-            if cand and score > best_score:
-                best, best_score, used_source = cand, score, source
-            # An unconfirmed suggestion is worth a look in the next source.
-            if best_score > UNCONFIRMED_CONFIDENCE:
-                break
-
-        if cancelled(cancel):
-            break
-
-        new = empty_new_tags()
-        ext_id = ""
-        if best:
-            ext_id = best.get("id", "")
-            new["title"] = best.get("name", "")
-            new["artist"] = best.get("artist_name", "")
-            new["album"] = best.get("album_name", "")
-            new["albumartist"] = best.get("album_artist_name", "") or best.get("artist_name", "")
-            new["genre"] = _pick_genre(old, best)
-
-        method = "per-track" if best else "no-match"
-        row = build_row(path, old, new,
-                        apply=False, confidence=best_score,
-                        source=used_source, external_id=ext_id, method=method,
-                        track=best)
-        row.apply = auto_check(row, opts.threshold)   # never without a hit: no hit, no Chinese
-        rows.append(row)
-        # Be gentle between searches, but only when one actually went out:
-        # answers from the cache cost the services nothing.
-        if requests_sent() != sent_before and cancellable_sleep(opts.delay, cancel):
-            break
-    if not artist_override:
-        _keep_album_identity(rows, opts)
-    return rows
-
-
-def _keep_album_identity(rows: list[Row], opts) -> None:
-    """Album-folder fallback: each hit comes from whatever release the search
-    listed first, so taking every hit's album and track number would split one
-    local album across several releases and renumber it. Files that shared an
-    album tag keep sharing one: the album most confirmed hits agree on, with
-    track numbers only from hits on that album. Without agreement the album,
-    album artist and numbers are left alone."""
-    by_old_album: dict[str, list[Row]] = {}
-    for row in rows:
-        if row.match_method == "per-track":
-            by_old_album.setdefault((row.get("old_album") or "").strip().casefold(), []).append(row)
-    for group_rows in by_old_album.values():
-        votes = Counter(
-            (r["new_album"], r["new_albumartist"]) for r in group_rows
-            if r["new_album"] and r.confidence > UNCONFIRMED_CONFIDENCE
-        )
-        consensus = None
-        if votes:
-            top, count = votes.most_common(1)[0]
-            if count * 2 > sum(votes.values()):
-                consensus = top
-        for r in group_rows:
-            if consensus is None or (r["new_album"], r["new_albumartist"]) != consensus:
-                r["new_tracknumber"] = r["new_discnumber"] = ""
-            r["new_album"], r["new_albumartist"] = consensus or ("", "")
-            r.apply = auto_check(r, opts.threshold)
 
 
 def rows_status(rows: list[Row]) -> str:

@@ -80,7 +80,7 @@ class SessionMixin:
     def _restore_session(self) -> None:
         """Bring back what the last scan of this library found, minus any
         folder whose files changed since."""
-        if self.scanning or self.applying or not self.library_path:
+        if self.busy or not self.library_path:
             return
         library = self.library_path
 
@@ -92,7 +92,7 @@ class SessionMixin:
             self._refilter_albums()
             self._update_apply_count()
             self._session_dirty = False
-            pending = sum(1 for r in results if r.status == "needs_confirm" and not r.applied)
+            pending = self.workspace.pending_count()
             self.album_count_var.set(tr("{0} 张专辑", len(results)))
             self.album_count_label.pack(side="left", padx=(self._px(10), 0))
             self.status_var.set(tr("已恢复上次的扫描结果：{0} 张专辑，其中 {1} 张待确认", len(results), pending))

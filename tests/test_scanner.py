@@ -45,7 +45,7 @@ class ScanAlbumStatusTests(unittest.TestCase):
         self.assertEqual(len(result.rows), 2)
 
     @patch("cntag.scanner.read_audio", return_value={"title": "", "artist": "J", "album": "X"})
-    @patch("cntag.scanner.itunes_artist_catalog_candidates")
+    @patch("cntag.scanner.artist_catalog_candidates")
     @patch("cntag.scanner.album_detail")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_weak_resolution_demotes_to_needs_confirm(self, resolve, detail, catalog, _rt):
@@ -72,7 +72,7 @@ class ScanAlbumStatusTests(unittest.TestCase):
         self.assertTrue(any("待确认" in m for m in logs))
 
     @patch("cntag.scanner.read_audio", return_value={"title": "x", "artist": "Gareth.T"})
-    @patch("cntag.resolve._itunes_artist_song_album_candidates")
+    @patch("cntag.catalog_itunes._itunes_artist_song_album_candidates")
     @patch("cntag.scanner.resolve_album_two_stage", return_value=None)
     def test_artist_catalog_is_needs_confirm_without_rows(self, _resolve, song_groups, _rt):
         song_groups.return_value = [
@@ -90,7 +90,7 @@ class ScanAlbumStatusTests(unittest.TestCase):
 
     @patch("cntag.scanner.read_audio", return_value={"title": "晴天", "artist": "周杰伦"})
     @patch("cntag.scanner.scan_folder_per_track")
-    @patch("cntag.scanner.itunes_artist_catalog_candidates", return_value=[])
+    @patch("cntag.scanner.artist_catalog_candidates", return_value=[])
     @patch("cntag.scanner.resolve_album_two_stage", return_value=None)
     def test_per_track_match_is_matched_without_chosen(self, _r, _c, per_track, _rt):
         per_track.return_value = [Row(external_id="t1", file="a.wav", confidence=0.9)]
@@ -101,7 +101,7 @@ class ScanAlbumStatusTests(unittest.TestCase):
 
     @patch("cntag.scanner.read_audio", return_value={"title": "zzz"})
     @patch("cntag.scanner.scan_folder_per_track")
-    @patch("cntag.scanner.itunes_artist_catalog_candidates", return_value=[])
+    @patch("cntag.scanner.artist_catalog_candidates", return_value=[])
     @patch("cntag.scanner.resolve_album_two_stage", return_value=None)
     def test_nothing_is_unmatched(self, _r, _c, per_track, _rt):
         per_track.return_value = [Row(file="a.wav")]
@@ -212,7 +212,7 @@ class ArtistMismatchDemotionTests(unittest.TestCase):
         self.opts = ScanOptions(sources=("itunes",), delay=0)
 
     @patch("cntag.scanner.read_audio", return_value={"title": "", "artist": "J", "album": "X"})
-    @patch("cntag.scanner.itunes_artist_catalog_candidates", return_value=[])
+    @patch("cntag.scanner.artist_catalog_candidates", return_value=[])
     @patch("cntag.scanner.album_detail")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_wrong_artist_demotes_even_when_rows_match(self, resolve, detail, _cat, _rt):
@@ -302,22 +302,22 @@ class MatchingAndResolutionImprovementsTests(unittest.TestCase):
         self.assertIsNone(resolve_album_two_stage(tagged, ScanOptions(sources=("itunes",), delay=0)))
         self.assertEqual(translate.call_count, 1)
 
-    @patch("cntag.resolve.album_detail")
-    @patch("cntag.resolve._itunes_lookup_artist_albums")
-    @patch("cntag.resolve._itunes_artist_song_album_candidates", return_value=[])
+    @patch("cntag.catalog_itunes.itunes_album_detail")
+    @patch("cntag.catalog_itunes._itunes_lookup_artist_albums")
+    @patch("cntag.catalog_itunes._itunes_artist_song_album_candidates", return_value=[])
     def test_catalog_fallback_caps_album_detail_fetches(self, _song_groups, lookup, detail):
-        from cntag.resolve import ARTIST_CATALOG_CANDIDATE_LIMIT, itunes_artist_catalog_candidates
+        from cntag.catalog_itunes import ARTIST_CATALOG_CANDIDATE_LIMIT, itunes_artist_catalog_candidates
 
         lookup.return_value = [
             {"collectionId": i, "collectionName": f"Album {i}", "artistName": "Artist", "trackCount": 10}
             for i in range(1, 40)
         ]
-        detail.side_effect = lambda _src, aid, _opts, **_kw: (
+        detail.side_effect = lambda aid, _opts, **_kw: (
             {"source": "itunes", "id": aid, "name": f"Album {aid}", "artist_name": "Artist", "track_count": 1},
             [track(f"T{aid}", 1, album_id=aid)],
         )
         tagged = [(Path("01.flac"), {"title": "x", "artist": "Artist"})]
-        cands = itunes_artist_catalog_candidates(tagged, Path("Album 1"), ScanOptions())
+        cands = itunes_artist_catalog_candidates(tagged, Path("Album 1"), "Album 1", "Artist", ScanOptions())
         self.assertEqual(len(cands), ARTIST_CATALOG_CANDIDATE_LIMIT)
         self.assertLessEqual(detail.call_count, ARTIST_CATALOG_CANDIDATE_LIMIT)
 
@@ -372,7 +372,7 @@ class DurationAndArtistSinglesTests(unittest.TestCase):
         self.assertEqual(matched["name"], "外婆")
         self.assertEqual(method, "tracknumber+duration")
 
-    @patch("cntag.scanner.itunes_artist_catalog_candidates", return_value=[])
+    @patch("cntag.scanner.artist_catalog_candidates", return_value=[])
     @patch("cntag.scanner.album_detail")
     @patch("cntag.scanner.resolve_album_two_stage")
     @patch("cntag.scanner.read_audio")
@@ -548,7 +548,7 @@ class EvidenceGatingTests(unittest.TestCase):
         self.assertEqual([r["confidence"] for r in rows], [0.98, 0.98, 0.95, 0.95])
 
     @patch("cntag.scanner.read_audio", return_value={"title": "", "artist": "J", "album": "X"})
-    @patch("cntag.scanner.itunes_artist_catalog_candidates", return_value=[])
+    @patch("cntag.scanner.artist_catalog_candidates", return_value=[])
     @patch("cntag.scanner.album_detail")
     @patch("cntag.scanner.resolve_album_two_stage")
     def test_low_scoring_resolution_without_support_needs_confirm(self, resolve, detail, _cat, _rt):
@@ -563,7 +563,7 @@ class EvidenceGatingTests(unittest.TestCase):
         self.assertFalse(any(r["apply"] for r in result.rows))
 
     def test_per_track_fallback_keeps_one_album(self):
-        from cntag.matching import scan_folder_per_track
+        from cntag.scanner import scan_folder_per_track
 
         hits = {
             "Qing Tian": self.song("晴天", 269.0, album="叶惠美", no=3),
@@ -579,7 +579,7 @@ class EvidenceGatingTests(unittest.TestCase):
         def search(_source, query, _opts, **_kwargs):
             return [hit for title, hit in hits.items() if title in query]
 
-        with patch("cntag.resolve.search_songs", side_effect=search):
+        with patch("cntag.scanner.search_songs", side_effect=search):
             rows = scan_folder_per_track(tagged, ScanOptions(sources=("itunes",), delay=0))
 
         self.assertEqual([r["new_title"] for r in rows], ["晴天", "东风破", "以父之名"])
@@ -590,7 +590,7 @@ class EvidenceGatingTests(unittest.TestCase):
         self.assertTrue(all(r["apply"] for r in rows))
 
     def test_per_track_fallback_without_album_agreement_leaves_album_alone(self):
-        from cntag.matching import scan_folder_per_track
+        from cntag.scanner import scan_folder_per_track
 
         hits = {
             "Qing Tian": self.song("晴天", 269.0, album="叶惠美", no=3),
@@ -605,7 +605,7 @@ class EvidenceGatingTests(unittest.TestCase):
         def search(_source, query, _opts, **_kwargs):
             return [hit for title, hit in hits.items() if title in query]
 
-        with patch("cntag.resolve.search_songs", side_effect=search):
+        with patch("cntag.scanner.search_songs", side_effect=search):
             rows = scan_folder_per_track(tagged, ScanOptions(sources=("itunes",), delay=0))
 
         self.assertEqual([r["new_title"] for r in rows], ["晴天", "稻香"])
@@ -691,7 +691,7 @@ class IncompleteScanTests(unittest.TestCase):
     def scan(self, resolve_side_effect, per_track_rows):
         with patch("cntag.scanner.read_audio", return_value={"title": "zzz", "artist": "J", "album": "X"}), \
              patch("cntag.scanner.resolve_album_two_stage", side_effect=resolve_side_effect), \
-             patch("cntag.scanner.itunes_artist_catalog_candidates", return_value=[]), \
+             patch("cntag.scanner.artist_catalog_candidates", return_value=[]), \
              patch("cntag.scanner.scan_folder_per_track", return_value=per_track_rows):
             logs = []
             return scan_album(self.group, self.opts, log=logs.append), logs

@@ -1,8 +1,8 @@
 import _isolate  # noqa: F401
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
 
+from cntag.history import ApplyReport
 from cntag.models import AlbumGroup, AlbumResult, Candidate, Row, Track
 from cntag.workspace import Workspace
 
@@ -95,8 +95,8 @@ class WorkspaceTests(unittest.TestCase):
         self.ws.albums = [res]
         reread = []
 
-        applied = SimpleNamespace(moved={old_file: new_file}, moved_folders={str(old_dir): str(new_dir)},
-                                  succeeded={old_file}, failures=[])
+        applied = ApplyReport(moved={old_file: new_file}, moved_folders={str(old_dir): str(new_dir)},
+                              succeeded={old_file})
         self.ws.record_apply(applied, reread.append)
         self.assertEqual((res.rows[0].file, res.group.folder, res.group.files),
                          (new_file, new_dir, [Path(new_file)]))
@@ -104,8 +104,8 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(res.signature, "")                            # files changed: recompute on save
         self.assertEqual(reread, [res.rows[0]])
 
-        undone = SimpleNamespace(moved={new_file: old_file}, moved_folders={str(new_dir): str(old_dir)},
-                                 succeeded={new_file}, failures=[])
+        undone = ApplyReport(moved={new_file: old_file}, moved_folders={str(new_dir): str(old_dir)},
+                             succeeded={new_file})
         self.ws.record_undo(undone, reread.append)
         self.assertEqual((res.rows[0].file, res.group.folder, res.group.files),
                          (old_file, old_dir, [Path(old_file)]))
@@ -115,7 +115,7 @@ class WorkspaceTests(unittest.TestCase):
     def test_failed_rows_are_not_marked_applied(self):
         res = result(rows=[row()])
         self.ws.albums = [res]
-        report = SimpleNamespace(moved={}, succeeded=set(), failures=[(res.rows[0].file, "locked")])
+        report = ApplyReport(failures=[(res.rows[0].file, "locked")])
         self.ws.record_apply(report, lambda _row: self.fail("a failed row must not be reread"))
         self.assertFalse(res.applied)
         self.assertTrue(res.rows[0].apply)                             # still checked, to try again

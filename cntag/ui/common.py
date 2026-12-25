@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 BACKGROUND = "#F3F5FA"
+HEADER = "#1D1C31"          # the title band, also the Windows title bar
 CARD = "#FFFFFF"
 INK = "#202236"
 MUTED = "#73778C"

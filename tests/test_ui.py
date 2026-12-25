@@ -21,6 +21,7 @@ if _TK_OK:
         _TK_OK = False
 
 from cntag.app import CNTagApp
+from cntag.history import ApplyReport
 from cntag.models import AlbumGroup, AlbumResult, Candidate, Row
 
 
@@ -48,14 +49,9 @@ def make_result(status="matched", files=2, rows=None, candidates=None, chosen=No
                        candidates=candidates or [], chosen=chosen)
 
 
-class Report:
-    def __init__(self, moved=None):
-        self.ok = 1
-        self.skipped = 0
-        self.renamed = 0
-        self.moved = moved or {}
-        self.failures = []
-        self.history_path = None
+def make_report(moved=None) -> ApplyReport:
+    """What apply_rows or undo hands back: one file written by default."""
+    return ApplyReport(ok=1, moved=dict(moved or {}))
 
 
 @unittest.skipUnless(_TK_OK, "Tk unavailable")
@@ -283,11 +279,12 @@ class UITests(unittest.TestCase):
         result = make_result(rows=[row])
         self.app.albums = [result]
         self.app.selected_index = 0
-        report = Report(moved={"old.wav": "new.wav"})
+        report = make_report(moved={"old.wav": "new.wav"})
         with tf.TemporaryDirectory() as tmp:
             new_file = Path(tmp) / "new.wav"
             row["file"] = "old.wav"
             report.moved = {"old.wav": str(new_file)}
+            report.succeeded = {"old.wav"}
             with patch("cntag.ui.apply.apply_rows", return_value=report), \
                  patch("cntag.ui.apply.messagebox.askyesno", return_value=True), \
                  patch("cntag.ui.apply.messagebox.showinfo"), \
@@ -346,7 +343,7 @@ class UITests(unittest.TestCase):
         result = make_result(rows=[row])
         self.app.albums = [result]
         self.app.selected_index = 0
-        report = Report()
+        report = make_report()
         report.ok = 0
         report.succeeded = set()
         report.failures = [("locked.wav", "permission denied")]
@@ -363,7 +360,7 @@ class UITests(unittest.TestCase):
         result.applied = True
         self.app.albums = [result]
         self.app.selected_index = 0
-        report = Report()
+        report = make_report()
         report.succeeded = {"stay.wav"}
         with patch("cntag.ui.apply.read_tags", return_value={"title": "Qing Tian"}):
             self.app._after_undo(report)
@@ -527,7 +524,7 @@ class UITests(unittest.TestCase):
         self.app.library_path = "lib"
         self.app.selected_index = 0
 
-        report = Report(moved={old_file: new_file})
+        report = make_report(moved={old_file: new_file})
         report.folders_renamed = 1
         report.moved_folders = {str(old_dir): str(new_dir)}
         report.succeeded = {old_file}
@@ -538,7 +535,7 @@ class UITests(unittest.TestCase):
         self.assertEqual(row["file"], new_file)
         self.assertTrue(result.applied)
 
-        undo_rep = Report(moved={new_file: old_file})
+        undo_rep = make_report(moved={new_file: old_file})
         undo_rep.folders_renamed = 1
         undo_rep.moved_folders = {str(new_dir): str(old_dir)}
         undo_rep.succeeded = {new_file}
@@ -683,7 +680,7 @@ class UITests(unittest.TestCase):
                                               disc_of={Path(old_file): 1}),
                              status="matched", rows=[make_row(file=old_file)], signature="before")
         self.app.albums = [result]
-        report = Report(moved={old_file: new_file})
+        report = make_report(moved={old_file: new_file})
         report.succeeded = {old_file}
         with patch("cntag.ui.apply.messagebox.showinfo"), \
              patch("cntag.ui.apply.read_tags", return_value={"title": "晴天"}):
@@ -779,7 +776,7 @@ class UITests(unittest.TestCase):
 
         def fake_apply(rows, rename, **kwargs):
             calls.append((len(rows), kwargs))
-            return Report()
+            return make_report()
 
         with patch("cntag.ui.apply.messagebox.askyesno", return_value=True) as ask, \
              patch("cntag.ui.apply.apply_rows", side_effect=fake_apply), \
@@ -802,7 +799,7 @@ class UITests(unittest.TestCase):
         self.app._refilter_albums()
         self.app.album_tree.selection_set("0")
         self.app._on_album_select(None)
-        report = Report()
+        report = make_report()
         report.succeeded = {"lib/album1/a.wav"}
         self.app._advance_after_apply = True
         with patch("cntag.ui.apply.read_tags", return_value={"title": "晴天"}), \

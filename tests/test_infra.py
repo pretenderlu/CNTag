@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from cntag import cache, catalog_itunes, http
-from cntag.matching import scan_folder_per_track
+from cntag.scanner import scan_folder_per_track
 from cntag.models import ScanOptions
 
 
@@ -173,8 +173,8 @@ class CacheMaintenanceTests(unittest.TestCase):
 class PerTrackPacingTests(unittest.TestCase):
     def run_fallback(self, search):
         tagged = [(Path(f"{i}.flac"), {"title": f"Song {i}", "artist": "Somebody"}) for i in range(3)]
-        with patch("cntag.resolve.search_songs", side_effect=search), \
-             patch("cntag.matching.cancellable_sleep", return_value=False) as sleep:
+        with patch("cntag.scanner.search_songs", side_effect=search), \
+             patch("cntag.scanner.cancellable_sleep", return_value=False) as sleep:
             scan_folder_per_track(tagged, ScanOptions(sources=("itunes",), delay=0.3))
         return sleep.call_count
 

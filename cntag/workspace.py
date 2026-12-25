@@ -30,6 +30,11 @@ class Workspace:
 
     # ---------------------------------------------------------------- queries
 
+    def selected(self) -> AlbumResult | None:
+        """The selected album, while the selection still points at one."""
+        index = self.selected_index
+        return self.albums[index] if index is not None and 0 <= index < len(self.albums) else None
+
     def checked_rows(self) -> list[Row]:
         return [row for result in self.albums for row in result.rows if row.apply]
 
@@ -80,6 +85,10 @@ class Workspace:
     def is_pending(self, index: int) -> bool:
         result = self.albums[index]
         return result.status == "needs_confirm" and not result.applied
+
+    def pending_count(self) -> int:
+        """Albums still waiting for the user to confirm them."""
+        return sum(1 for index in range(len(self.albums)) if self.is_pending(index))
 
     def pending_after(self, listed: list[int], step: int = 1) -> int | None:
         """Index of the next (`step=1`) or previous (`step=-1`) album among
@@ -199,19 +208,14 @@ class Workspace:
         written rows are refreshed from disk through `reread`, and their
         albums are marked applied."""
         moved = report.moved
-        moved_folders = getattr(report, "moved_folders", {}) or {}
-        succeeded = getattr(report, "succeeded", None)
-        failed_paths = {name for name, _err in report.failures}
+        moved_folders = report.moved_folders
+        succeeded = report.succeeded
         move_targets = {Path(old): Path(new) for old, new in moved.items()}
         for result in self.albums:
             touched = False
             for row in result.rows:
                 file_path = row.file
-                was_written = (
-                    file_path in succeeded
-                    if succeeded is not None
-                    else bool(row.apply) and file_path not in failed_paths
-                )
+                was_written = file_path in succeeded
                 if file_path in moved:
                     row.file = moved[file_path]
                 else:
@@ -232,8 +236,8 @@ class Workspace:
         applied. Their proposals were cleared when they were applied, so the
         albums are marked stale for the next incremental scan."""
         moved = report.moved
-        moved_folders = getattr(report, "moved_folders", {}) or {}
-        succeeded = getattr(report, "succeeded", set())
+        moved_folders = report.moved_folders
+        succeeded = report.succeeded
         move_targets = {Path(old): Path(new) for old, new in moved.items()}
         # `moved` is keyed by where a file was before its folder was renamed
         # back; the groups have already followed the folder by the time they

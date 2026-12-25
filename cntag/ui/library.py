@@ -7,6 +7,7 @@ import sys
 import threading
 import time
 import tkinter as tk
+from dataclasses import replace
 from pathlib import Path
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
@@ -105,9 +106,9 @@ class LibraryMixin:
         self._album_menu.add_command(label=tr("打开所在文件夹"), command=self._open_selected_album_folder)
         self._album_menu.add_command(label=tr("重新扫描此专辑"), command=self._rescan_selected_album)
         self._album_menu.add_separator()
-        self._album_menu.add_command(label=tr("按单曲 / 艺人目录匹配"), command=self._rescan_as_artist_singles)
+        self._album_menu.add_command(label=tr("按单曲 / 艺人目录匹配"), command=lambda: self._rescan_selected_album(kind="artist_singles"))
         self._album_menu.add_command(label=tr("指定艺人批量匹配…"), command=self._rescan_with_custom_artist)
-        self._album_menu.add_command(label=tr("按整张专辑重新匹配"), command=self._rescan_as_single_album)
+        self._album_menu.add_command(label=tr("按整张专辑重新匹配"), command=lambda: self._rescan_selected_album(kind="album"))
         self._album_menu.add_separator()
         self._album_menu.add_command(label=tr("下一张待确认"), accelerator="F6",
                                      command=lambda: self._select_pending(1))
@@ -127,7 +128,7 @@ class LibraryMixin:
     # ------------------------------------------------------------------ scan
 
     def _choose_folder(self) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             return
         initial = self.library_path or str(Path.home())
         folder = filedialog.askdirectory(parent=self.root, initialdir=initial,
@@ -160,7 +161,7 @@ class LibraryMixin:
         """Start a scan on the user's request. With results already on screen
         the user chooses between scanning only what is new, changed or still
         unmatched (keeping every confirmation and edit) and starting over."""
-        if self.scanning or self.applying:
+        if self.busy:
             return
         incremental = False
         if self.albums:
@@ -176,7 +177,7 @@ class LibraryMixin:
         self._start_scan(incremental=incremental)
 
     def _start_scan(self, incremental: bool = False) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             return
         if not self.library_path or not Path(self.library_path).is_dir():
             self._choose_folder()
@@ -294,8 +295,7 @@ class LibraryMixin:
         self.scanning = False
         self.progress.pack_forget()
         self.scan_button.configure(text=tr("开始扫描"))
-        self._set_options_state()
-        self._set_apply_state()
+        self._refresh_busy_state()
         total = len(self.albums)
         kept = self._scan_kept
         if canceled:
@@ -310,7 +310,7 @@ class LibraryMixin:
             retry = counts["retry"]
             if retry:
                 summary += tr("；{0} 张因曲库暂时无法访问没查全，再次扫描并选“是”会重试它们", retry)
-            if confirm:
+            if self.workspace.pending_count():
                 summary += tr("。按 F6 逐张处理待确认的专辑")
             self.status_var.set(summary)
         self._mark_session_dirty()
@@ -322,18 +322,16 @@ class LibraryMixin:
 
     # ------------------------------------------------------------- album list
 
-    def _album_status(self, result) -> str:
-        return self.workspace.status_of(result)
-
-    def _album_visible(self, result) -> bool:
+    def _list_filter(self) -> tuple[str | None, str]:
+        """The status (None = all) and text the album list is filtered by."""
         try:
             index = filter_names().index(self.filter_var.get())
         except ValueError:
             index = 0
-        return self.workspace.is_visible(result, FILTER_STATUSES[index], self.library_filter_var.get())
+        return FILTER_STATUSES[index], self.library_filter_var.get()
 
-    def _target_folder_name(self, result) -> str:
-        return self.workspace.target_folder_name(result)
+    def _album_visible(self, result) -> bool:
+        return self.workspace.is_visible(result, *self._list_filter())
 
     def _album_row_values(self, result):
         try:
@@ -345,7 +343,7 @@ class LibraryMixin:
         if getattr(result.group, "label", ""):
             folder = f"{folder} · {result.group.label}"
         elif self.rename_folder_var.get():
-            new_folder = self._target_folder_name(result)
+            new_folder = self.workspace.target_folder_name(result)
             if new_folder:
                 folder = f"{folder} → {new_folder}"
         match = ""
@@ -363,27 +361,28 @@ class LibraryMixin:
                 match = tr("单曲批量（{0}/{1}）", matched, len(result.group.files))
         elif result.status == "error" and result.error:
             match = result.error
-        return (status_label(self._album_status(result)), folder,
+        return (status_label(self.workspace.status_of(result)), folder,
                 len(result.group.files), match)
 
     def _insert_album_row(self, index: int) -> None:
         result = self.albums[index]
         self.album_tree.insert("", "end", iid=str(index),
                                values=self._album_row_values(result),
-                               tags=(self._album_status(result),))
+                               tags=(self.workspace.status_of(result),))
 
     def _refresh_album_row(self, index: int) -> None:
         iid = str(index)
         if self.album_tree.exists(iid):
             result = self.albums[index]
             self.album_tree.item(iid, values=self._album_row_values(result),
-                                 tags=(self._album_status(result),))
+                                 tags=(self.workspace.status_of(result),))
 
     def _refilter_albums(self) -> None:
         selected = str(self.selected_index) if self.selected_index is not None else None
         self.album_tree.delete(*self.album_tree.get_children())
+        wanted, query = self._list_filter()
         for index, result in enumerate(self.albums):
-            if self._album_visible(result):
+            if self.workspace.is_visible(result, wanted, query):
                 self._insert_album_row(index)
         if selected and self.album_tree.exists(selected):
             self.album_tree.selection_set(selected)
@@ -411,8 +410,7 @@ class LibraryMixin:
             return
         self.album_tree.selection_set(iid)
         self._on_album_select(None)
-        busy = self.scanning or self.applying
-        state = "disabled" if busy else "normal"
+        state = "disabled" if self.busy else "normal"
         for menu_index in (1, 3, 4, 5):
             self._album_menu.entryconfigure(menu_index, state=state)
         try:
@@ -421,9 +419,10 @@ class LibraryMixin:
             self._album_menu.grab_release()
 
     def _open_selected_album_folder(self) -> None:
-        if self.selected_index is None or self.selected_index >= len(self.albums):
+        result = self.workspace.selected()
+        if result is None:
             return
-        folder = self.albums[self.selected_index].group.folder
+        folder = result.group.folder
         try:
             if sys.platform == "win32":
                 os.startfile(str(folder))
@@ -434,14 +433,22 @@ class LibraryMixin:
         except OSError as exc:
             self.status_var.set(tr("无法打开文件夹：{0}", exc))
 
-    def _rescan_selected_album(self, group_override: AlbumGroup | None = None) -> None:
-        if self.scanning or self.applying:
+    def _rescan_selected_album(self, kind: str | None = None, artist_hint: str | None = None) -> None:
+        """Scan the selected album again, optionally as another kind of folder
+        ("album" / "artist_singles") or for a given artist."""
+        if self.busy:
             return
-        if self.selected_index is None or self.selected_index >= len(self.albums):
+        result = self.workspace.selected()
+        if result is None:
             return
         index = self.selected_index
-        original_group = self.albums[index].group
-        target_group = group_override or original_group
+        original_group = result.group
+        target_group = original_group
+        if kind is not None or artist_hint is not None:
+            target_group = replace(
+                original_group, files=list(original_group.files), disc_of=dict(original_group.disc_of),
+                kind=kind or original_group.kind,
+                artist_hint=original_group.artist_hint if artist_hint is None else artist_hint)
         opts = self.scan_options()
         self.status_var.set(tr("正在重新扫描：{0}", target_group.folder.name))
 
@@ -466,26 +473,12 @@ class LibraryMixin:
         self._run_async(work, done,
                         lambda exc: self.status_var.set(tr("扫描出错：{0}", exc)))
 
-    def _rescan_as_artist_singles(self) -> None:
-        if self.selected_index is None or self.selected_index >= len(self.albums):
-            return
-        group = self.albums[self.selected_index].group
-        override = AlbumGroup(
-            folder=group.folder,
-            files=list(group.files),
-            disc_of=dict(group.disc_of),
-            kind="artist_singles",
-            label=group.label,
-            artist_hint=group.artist_hint,
-        )
-        self._rescan_selected_album(group_override=override)
-
     def _rescan_with_custom_artist(self) -> None:
-        if self.scanning or self.applying:
+        if self.busy:
             return
-        if self.selected_index is None or self.selected_index >= len(self.albums):
+        result = self.workspace.selected()
+        if result is None:
             return
-        result = self.albums[self.selected_index]
         group = result.group
         initial = group.artist_hint
         if not initial and result.rows:
@@ -499,29 +492,7 @@ class LibraryMixin:
         )
         if not artist or not artist.strip():
             return
-        override = AlbumGroup(
-            folder=group.folder,
-            files=list(group.files),
-            disc_of=dict(group.disc_of),
-            kind="artist_singles",
-            label=group.label,
-            artist_hint=artist.strip(),
-        )
-        self._rescan_selected_album(group_override=override)
-
-    def _rescan_as_single_album(self) -> None:
-        if self.selected_index is None or self.selected_index >= len(self.albums):
-            return
-        group = self.albums[self.selected_index].group
-        override = AlbumGroup(
-            folder=group.folder,
-            files=list(group.files),
-            disc_of=dict(group.disc_of),
-            kind="album",
-            label=group.label,
-            artist_hint=group.artist_hint,
-        )
-        self._rescan_selected_album(group_override=override)
+        self._rescan_selected_album(kind="artist_singles", artist_hint=artist.strip())
 
     def _on_album_select(self, _event) -> None:
         selection = self.album_tree.selection()

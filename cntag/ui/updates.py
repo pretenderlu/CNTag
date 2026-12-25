@@ -48,7 +48,7 @@ class UpdateMixin:
         info = self.latest_update
         if not info:
             return
-        if self.scanning or self.applying:
+        if self.busy:
             messagebox.showwarning(
                 tr("自动更新"), tr("请等待当前操作完成后再安装更新。"), parent=self.root
             )
@@ -150,7 +150,7 @@ class UpdateMixin:
 
     def _install_update(self, installer: Path) -> None:
         self.updating = False
-        if self.scanning or self.applying:
+        if self.busy:
             # Installing closes the app, which would cut the scan or the write short.
             self._downloaded_installer = installer
             self.status_var.set(tr("更新已下载，当前操作完成后点击圆点安装"))

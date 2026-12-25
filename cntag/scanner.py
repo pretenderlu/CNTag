@@ -3,34 +3,39 @@ from __future__ import annotations
 
 import math
 import threading
+from collections import Counter
 from pathlib import Path
 
-from .http import cancelled, failures_noted
+from .http import cancellable_sleep, cancelled, failures_noted, requests_sent
 from .i18n import tr
 from .matching import (
     DURATION_MISMATCH_DELTA,
+    UNCONFIRMED_CONFIDENCE,
     _pick_genre,
     album_support,
     auto_check,
     build_row,
     build_rows,
+    clean_stem_title,
     duration_diff,
     empty_new_tags,
+    find_top_song,
     match_single_in_catalog,
     parse_stem,
     rows_status,
-    scan_folder_per_track,
 )
 from .models import AlbumGroup, AlbumResult, Candidate, Row, track_order
 from .resolve import (
     _raw_album_artist_from_tagged,
     album_detail,
+    artist_catalog_candidates,
     artist_catalog_tracks,
     identify_album,
-    itunes_artist_catalog_candidates,
+    offers,
     resolve_album_two_stage,
     resolve_artist_chinese,
     search_candidates,
+    search_songs,
 )
 from .tags import read_audio
 from .textutil import artists_match, has_cjk, parse_int, to_zh_cn
@@ -328,19 +333,128 @@ def _scan_album(group: AlbumGroup, opts, log=None,
         return result
 
 
+# ---------- per-track search ---------- #
+
+def build_song_query(tags: dict, fallback: str) -> str:
+    parts, seen = [], set()
+    for key in ("artist", "albumartist", "album", "title"):
+        v = (tags.get(key) or "").strip()
+        if v and v.lower() not in seen:
+            parts.append(v)
+            seen.add(v.lower())
+    return " ".join(parts) or fallback
+
+
+def scan_folder_per_track(tagged: list[tuple[Path, dict]], opts, log=None,
+                          cancel: threading.Event | None = None,
+                          artist_override: str = "") -> list[Row]:
+    """Per-track fallback: search each file's title independently."""
+    rows = []
+    for path, old in tagged:
+        if cancelled(cancel):
+            break
+        sent_before = requests_sent()
+        already_cn = has_cjk(old.get("title", "")) and has_cjk(old.get("artist", ""))
+        if already_cn and not artist_override:
+            rows.append(build_row(path, old, empty_new_tags(),
+                                  apply=False, confidence=1.0, method="already-cn"))
+            continue
+
+        title_q = (old.get("title") or "").strip() or clean_stem_title(path.stem)
+        if artist_override:
+            query = f"{artist_override} {title_q}".strip()
+            expected_artist = artist_override
+        else:
+            query = build_song_query(old, clean_stem_title(path.stem))
+            expected_artist = (old.get("albumartist") or old.get("artist") or "").strip()
+
+        best = None
+        best_score = 0.0
+        used_source = ""
+        for source in opts.sources:
+            if cancelled(cancel):
+                break
+            songs = search_songs(source, query, opts, cancel=cancel)
+            cand, score = find_top_song(
+                songs,
+                expected_title=title_q,
+                expected_artist=expected_artist,
+                expected_duration=old.get("_duration"),
+            )
+            if cand and score > best_score:
+                best, best_score, used_source = cand, score, source
+            # An unconfirmed suggestion is worth a look in the next source.
+            if best_score > UNCONFIRMED_CONFIDENCE:
+                break
+
+        if cancelled(cancel):
+            break
+
+        new = empty_new_tags()
+        ext_id = ""
+        if best:
+            ext_id = best.get("id", "")
+            new["title"] = best.get("name", "")
+            new["artist"] = best.get("artist_name", "")
+            new["album"] = best.get("album_name", "")
+            new["albumartist"] = best.get("album_artist_name", "") or best.get("artist_name", "")
+            new["genre"] = _pick_genre(old, best)
+
+        method = "per-track" if best else "no-match"
+        row = build_row(path, old, new,
+                        apply=False, confidence=best_score,
+                        source=used_source, external_id=ext_id, method=method,
+                        track=best)
+        row.apply = auto_check(row, opts.threshold)   # never without a hit: no hit, no Chinese
+        rows.append(row)
+        # Be gentle between searches, but only when one actually went out:
+        # answers from the cache cost the services nothing.
+        if requests_sent() != sent_before and cancellable_sleep(opts.delay, cancel):
+            break
+    if not artist_override:
+        _keep_album_identity(rows, opts)
+    return rows
+
+
+def _keep_album_identity(rows: list[Row], opts) -> None:
+    """Album-folder fallback: each hit comes from whatever release the search
+    listed first, so taking every hit's album and track number would split one
+    local album across several releases and renumber it. Files that shared an
+    album tag keep sharing one: the album most confirmed hits agree on, with
+    track numbers only from hits on that album. Without agreement the album,
+    album artist and numbers are left alone."""
+    by_old_album: dict[str, list[Row]] = {}
+    for row in rows:
+        if row.match_method == "per-track":
+            by_old_album.setdefault((row.get("old_album") or "").strip().casefold(), []).append(row)
+    for group_rows in by_old_album.values():
+        votes = Counter(
+            (r["new_album"], r["new_albumartist"]) for r in group_rows
+            if r["new_album"] and r.confidence > UNCONFIRMED_CONFIDENCE
+        )
+        consensus = None
+        if votes:
+            top, count = votes.most_common(1)[0]
+            if count * 2 > sum(votes.values()):
+                consensus = top
+        for r in group_rows:
+            if consensus is None or (r["new_album"], r["new_albumartist"]) != consensus:
+                r["new_tracknumber"] = r["new_discnumber"] = ""
+            r["new_album"], r["new_albumartist"] = consensus or ("", "")
+            r.apply = auto_check(r, opts.threshold)
+
+
 def _alternative_candidates(tagged: list[tuple[Path, dict]], group: AlbumGroup, opts,
                             cancel: threading.Event | None = None) -> list[Candidate]:
     """Albums to offer the user when the automatic choice failed or is in
-    doubt: the artist's catalog on iTunes, or — when iTunes isn't among the
-    enabled sources — an album search in the ones that are."""
-    candidates = itunes_artist_catalog_candidates(
-        tagged, group.folder, opts, cancel=cancel, artist_hint=group.artist_hint
-    )
-    if candidates or "itunes" in opts.sources:
-        return candidates
+    doubt: the artist's catalog in a source that keeps one, or, when none of
+    the enabled sources does, an album search in the ones that are."""
     raw_album, raw_artist = _raw_album_artist_from_tagged(
         tagged, folder=group.folder, artist_hint=group.artist_hint
     )
+    candidates = artist_catalog_candidates(tagged, group.folder, raw_album, raw_artist, opts, cancel=cancel)
+    if candidates or offers(opts, "artist_candidates"):
+        return candidates
     return search_candidates(raw_album, raw_artist, len(tagged), opts, cancel=cancel)
 
 
@@ -368,7 +482,7 @@ def candidate_rows(group: AlbumGroup, candidate: Candidate, opts) -> tuple[list[
     base confidence 0.95 (the tracklist is fetched when the candidate came
     without one, and kept on it), and whether they still shouldn't be
     checked wholesale: few files found a track, or their lengths say this
-    is another edition."""
+    is another edition. Rows of a weak candidate come back unchecked."""
     if not candidate.tracks:
         _album, tracks = album_detail(candidate.source, candidate.album_id, opts)
         if tracks:
@@ -376,4 +490,8 @@ def candidate_rows(group: AlbumGroup, candidate: Candidate, opts) -> tuple[list[
             candidate.track_count = len(tracks)
     tagged = load_tagged(sorted(group.files))
     rows = build_rows(group, tagged, candidate, 0.95, opts)
-    return rows, album_match_is_weak(rows, tagged, candidate.tracks, 0.95, opts)
+    weak = album_match_is_weak(rows, tagged, candidate.tracks, 0.95, opts)
+    if weak:
+        for row in rows:
+            row.apply = False
+    return rows, weak

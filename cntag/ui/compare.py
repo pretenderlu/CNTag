@@ -7,6 +7,7 @@ from tkinter import simpledialog, ttk
 
 from ..i18n import tr
 from ..matching import auto_check, row_has_changes
+from ..models import Row
 from ..tags import NUMBER_FIELDS, TAG_FIELDS, build_track_filename
 from ..textutil import parse_int
 from .common import CARD, MUTED
@@ -114,7 +115,7 @@ class CompareMixin:
         self.confirm_hint.pack_forget()
         self.compare_tree.delete(*self.compare_tree.get_children())
 
-    def _display_rows(self) -> list[dict]:
+    def _display_rows(self) -> list[Row]:
         """The rows on screen: a candidate's preview, else the album's own."""
         if self._preview is not None:
             return self._preview["rows"]
@@ -127,7 +128,7 @@ class CompareMixin:
                           if result.status == "needs_confirm" else "")
         self._update_apply_count()
 
-    def _show_preview(self, result, candidate, rows: list[dict], weak: bool) -> None:
+    def _show_preview(self, result, candidate, rows: list[Row], weak: bool) -> None:
         """Show what picking `candidate` would do, without picking it."""
         self._compare_result = result
         self._preview = {"candidate": candidate, "rows": rows, "weak": weak}
@@ -183,7 +184,7 @@ class CompareMixin:
                 discs_by_dir.setdefault(Path(file_str).parent, set()).add(d)
         return {folder for folder, discs in discs_by_dir.items() if len(discs) > 1}
 
-    def _file_display(self, row: dict, multi_dirs: set[Path]) -> str:
+    def _file_display(self, row: Row, multi_dirs: set[Path]) -> str:
         path = Path(row.file)
         old_name = path.name
         if self.rename_var.get():
@@ -200,7 +201,7 @@ class CompareMixin:
                     return f"{old_name} → {preview}"
         return old_name
 
-    def _track_display(self, row: dict) -> str:
+    def _track_display(self, row: Row) -> str:
         track = _diff(row.get("old_tracknumber", ""), row.get("new_tracknumber", ""))
         new_disc = (row.get("new_discnumber") or "").strip()
         old_disc = (row.get("old_discnumber") or "").strip()
@@ -209,14 +210,14 @@ class CompareMixin:
             return f"D{disc} · {track}" if track else f"D{disc}"
         return track
 
-    def _row_tags(self, row: dict) -> tuple[str, ...]:
+    def _row_tags(self, row: Row) -> tuple[str, ...]:
         if row.apply:
             return ("changed",)
         if not row_has_changes(row):
             return ("unchanged",)
         return ()
 
-    def _row_values(self, row: dict, multi_dirs: set[Path] | None = None):
+    def _row_values(self, row: Row, multi_dirs: set[Path] | None = None):
         dirs = multi_dirs if multi_dirs is not None else self._current_multi_disc_dirs()
         return (
             "☑" if row.apply else "☐",
@@ -279,29 +280,21 @@ class CompareMixin:
     def _set_all(self, value: bool) -> None:
         if not self._editable():
             return
-        for index, row in enumerate(self._compare_result.rows):
+        for row in self._compare_result.rows:
             row.manual = True
-            if bool(row.apply) != value:
-                row.apply = value
-                self._refresh_row_item(index)
+            row.apply = value
+        self._refresh_compare_table()
         self._update_apply_count()
 
     def _select_high_confidence(self) -> None:
         if not self._editable():
             return
         threshold = self._threshold()
-        for index, row in enumerate(self._compare_result.rows):
-            value = auto_check(row, threshold)
+        for row in self._compare_result.rows:
+            row.apply = auto_check(row, threshold)
             row.manual = False   # back under the threshold's control
-            if bool(row.apply) != value:
-                row.apply = value
-                self._refresh_row_item(index)
+        self._refresh_compare_table()
         self._update_apply_count()
-
-    def _recheck_by_threshold(self) -> int:
-        """Apply a changed threshold to the albums matched automatically;
-        returns the number of rows whose check mark changed."""
-        return self.workspace.recheck_threshold(self._threshold())
 
     # ------------------------------------------------------------------ edit
 
@@ -319,19 +312,11 @@ class CompareMixin:
         dialog = RowEditDialog(self.root, row, self.ui_font, self._px)
         if dialog.result is None:
             return
-        changed = False
-        for field_name, value in dialog.result.items():
-            old_val = (row.get(f"old_{field_name}") or "").strip()
-            if value == old_val:
-                row[f"new_{field_name}"] = ""
-            else:
-                row[f"new_{field_name}"] = value
-                if value:
-                    changed = True
-        if changed:
+        changes = [_propose(row, field_name, value) for field_name, value in dialog.result.items()]
+        if any(changes):
             row.apply = True
             row.manual = True
-        self._refresh_row_item(index)
+        self._refresh_compare_table()   # a new disc number can change other rows' file names
         self._update_apply_count()
 
     def _batch_edit_album(self) -> None:
@@ -340,98 +325,87 @@ class CompareMixin:
         dialog = AlbumBatchEditDialog(self.root, self._compare_result.rows, self.cjk_font, self._px)
         if not dialog.result:
             return
-        for index, row in enumerate(self._compare_result.rows):
-            row_changed = False
-            for field_name, value in dialog.result.items():
-                if not value:
-                    continue
-                old_val = (row.get(f"old_{field_name}") or "").strip()
-                row[f"new_{field_name}"] = "" if value == old_val else value
-                if value != old_val:
-                    row_changed = True
-            if row_changed:
+        for row in self._compare_result.rows:
+            # A field left empty keeps each track's own value.
+            changes = [_propose(row, field_name, value) for field_name, value in dialog.result.items() if value]
+            if any(changes):
                 row.apply = True
                 row.manual = True
-            self._refresh_row_item(index)
+        self._refresh_compare_table()
         self._update_apply_count()
+
+
+def _propose(row, field_name: str, value: str) -> bool:
+    """Set `new_<field>` from an edited value ("" when it equals the file's
+    current tag: nothing to write). True when that proposes a change."""
+    old = (row.get(f"old_{field_name}") or "").strip()
+    row[f"new_{field_name}"] = "" if value == old else value
+    return bool(value) and value != old
 
 
 EDIT_FIELDS = TAG_FIELDS + NUMBER_FIELDS
 BATCH_FIELDS = ("album", "artist", "albumartist", "genre")
 
 
-class RowEditDialog(simpledialog.Dialog):
+def _field_labels() -> dict[str, str]:
+    return {
+        "title": tr("标题"), "artist": tr("歌手"), "album": tr("专辑"),
+        "albumartist": tr("专辑歌手"), "genre": tr("流派"),
+        "tracknumber": tr("曲号"), "discnumber": tr("碟号"),
+    }
+
+
+class _TagFieldsDialog(simpledialog.Dialog):
+    """Modal form with one entry per tag field; `result` maps each field to
+    the text entered, or stays None when the dialog is canceled."""
+
+    def __init__(self, parent, title: str, fields, initial: dict[str, str], font, px, note: str = ""):
+        self.fields = fields
+        self.initial = initial
+        self.note = note
+        self.font = font
+        self.px = px
+        self.entries: dict[str, tk.Entry] = {}
+        self.result: dict | None = None
+        super().__init__(parent, title)
+
+    def body(self, master):
+        master.configure(bg=CARD)
+        first_row = 0
+        if self.note:
+            tk.Label(master, text=self.note, bg=CARD, fg=MUTED, font=(self.font, 9)).grid(
+                row=0, column=0, columnspan=2, sticky="w",
+                padx=self.px(10), pady=(self.px(8), self.px(6)))
+            first_row = 1
+        labels = _field_labels()
+        for i, field_name in enumerate(self.fields, start=first_row):
+            tk.Label(master, text=labels[field_name], bg=CARD,
+                     font=(self.font, 10)).grid(row=i, column=0, sticky="w",
+                                                padx=self.px(10), pady=self.px(4))
+            entry = tk.Entry(master, width=42, font=(self.font, 10))
+            entry.insert(0, self.initial.get(field_name, ""))
+            entry.grid(row=i, column=1, sticky="we", padx=self.px(10), pady=self.px(4))
+            self.entries[field_name] = entry
+        return next(iter(self.entries.values()))
+
+    def apply(self):
+        self.result = {f: e.get().strip() for f, e in self.entries.items()}
+
+
+class RowEditDialog(_TagFieldsDialog):
     """Modal editor for a row's new_* fields."""
 
-    def __init__(self, parent, row: dict, font, px):
-        self.row = row
-        self.font = font
-        self.px = px
-        self.entries: dict[str, tk.Entry] = {}
-        self.result: dict | None = None
-        super().__init__(parent, tr("编辑标签"))
-
-    def body(self, master):
-        master.configure(bg=CARD)
-        labels = {
-            "title": tr("标题"), "artist": tr("歌手"), "album": tr("专辑"),
-            "albumartist": tr("专辑歌手"), "genre": tr("流派"),
-            "tracknumber": tr("曲号"), "discnumber": tr("碟号"),
-        }
-        for i, field_name in enumerate(EDIT_FIELDS):
-            tk.Label(master, text=labels[field_name], bg=CARD,
-                     font=(self.font, 10)).grid(row=i, column=0, sticky="w",
-                                                padx=self.px(10), pady=self.px(4))
-            entry = tk.Entry(master, width=42, font=(self.font, 10))
-            value = self.row.get(f"new_{field_name}") or self.row.get(f"old_{field_name}") or ""
-            entry.insert(0, value)
-            entry.grid(row=i, column=1, sticky="we", padx=self.px(10), pady=self.px(4))
-            self.entries[field_name] = entry
-        return next(iter(self.entries.values()))
-
-    def apply(self):
-        self.result = {f: e.get().strip() for f, e in self.entries.items()}
+    def __init__(self, parent, row, font, px):
+        initial = {f: row.get(f"new_{f}") or row.get(f"old_{f}") or "" for f in EDIT_FIELDS}
+        super().__init__(parent, tr("编辑标签"), EDIT_FIELDS, initial, font, px)
 
 
-class AlbumBatchEditDialog(simpledialog.Dialog):
-    """Modal batch editor for album-wide tag fields."""
+class AlbumBatchEditDialog(_TagFieldsDialog):
+    """Modal batch editor for album-wide tag fields; album and album artist
+    start from the first track's."""
 
-    def __init__(self, parent, rows: list[dict], font, px):
-        self.rows = rows
-        self.font = font
-        self.px = px
-        self.entries: dict[str, tk.Entry] = {}
-        self.result: dict | None = None
-        super().__init__(parent, tr("批量编辑专辑标签"))
-
-    def body(self, master):
-        master.configure(bg=CARD)
-        tk.Label(
-            master,
-            text=tr("留空表示保持各曲目原值不变"),
-            bg=CARD,
-            fg=MUTED,
-            font=(self.font, 9),
-        ).grid(row=0, column=0, columnspan=2, sticky="w",
-               padx=self.px(10), pady=(self.px(8), self.px(6)))
-        labels = {
-            "album": tr("专辑"),
-            "artist": tr("歌手"),
-            "albumartist": tr("专辑歌手"),
-            "genre": tr("流派"),
-        }
-        first = self.rows[0] if self.rows else {}
-        for i, field_name in enumerate(BATCH_FIELDS, start=1):
-            tk.Label(master, text=labels[field_name], bg=CARD,
-                     font=(self.font, 10)).grid(row=i, column=0, sticky="w",
-                                                padx=self.px(10), pady=self.px(4))
-            entry = tk.Entry(master, width=42, font=(self.font, 10))
-            if field_name in ("album", "albumartist"):
-                suggested = first.get(f"new_{field_name}") or first.get(f"old_{field_name}") or ""
-                entry.insert(0, suggested)
-            entry.grid(row=i, column=1, sticky="we", padx=self.px(10), pady=self.px(4))
-            self.entries[field_name] = entry
-        return next(iter(self.entries.values()))
-
-    def apply(self):
-        self.result = {f: e.get().strip() for f, e in self.entries.items()}
+    def __init__(self, parent, rows: list, font, px):
+        first = rows[0] if rows else {}
+        initial = {f: first.get(f"new_{f}") or first.get(f"old_{f}") or "" for f in ("album", "albumartist")}
+        super().__init__(parent, tr("批量编辑专辑标签"), BATCH_FIELDS, initial, font, px,
+                         note=tr("留空表示保持各曲目原值不变"))

@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import json
 import threading
+from pathlib import Path
 
 import requests
 
 from . import __version__
 from . import cache as _cache
 from .http import Cooldown, RateLimiter, cancellable_sleep, cancelled, http_session, note_failure
-from .models import Track, track_order
+from .matching import duration_match_ratio
+from .models import Candidate, Track, track_order
+from .romanization import lookup_artist_alias
 from .textutil import artists_match, duration_seconds, has_cjk, name_match_score, normalize_text, to_zh_cn
 
 ITUNES_SEARCH_URL = "https://itunes.apple.com/search"
@@ -498,3 +501,244 @@ def _score_album_candidate(rank: int, candidate_track_count: int, target_count: 
     else:
         cs = 0.65
     return rank_score * cs
+
+
+# ---------- the artist's catalog as album candidates ---------- #
+
+ARTIST_CATALOG_CANDIDATE_LIMIT = 8
+ARTIST_CATALOG_DETAIL_LIMIT = 12
+
+
+def _candidate_local_terms(tagged: list[tuple[Path, dict]], folder: Path, raw_album: str) -> list[str]:
+    terms: list[str] = [folder.name]
+    if raw_album:
+        terms.append(raw_album)
+    for path, tags in tagged:
+        terms.extend([
+            path.stem,
+            (tags.get("title") or "").strip(),
+            (tags.get("album") or "").strip(),
+        ])
+
+    seen: set[str] = set()
+    result: list[str] = []
+    for term in terms:
+        normalized = normalize_text(term)
+        if not normalized or normalized in seen:
+            continue
+        seen.add(normalized)
+        result.append(term)
+    return result
+
+
+def _score_artist_catalog_candidate(
+    album: dict,
+    tracks: list[dict],
+    terms: list[str],
+    target_count: int,
+    rank: int,
+    tagged: list[tuple[Path, dict]] | None = None,
+) -> float:
+    names = [album.get("name", "")]
+    names.extend(t.get("name", "") for t in tracks)
+    name_score = max(
+        (name_match_score(term, name) for term in terms for name in names if term and name),
+        default=0.0,
+    )
+
+    candidate_count = album.get("track_count") or len(tracks)
+    diff = abs((candidate_count or 0) - target_count)
+    if diff == 0:
+        count_score = 1.0
+    elif diff <= 1:
+        count_score = 0.75
+    elif diff <= 3:
+        count_score = 0.45
+    else:
+        count_score = 0.15
+
+    rank_score = max(0.0, 1.0 - rank * 0.03)
+    dur_ratio = duration_match_ratio(tagged, tracks) if (tagged and tracks) else None
+
+    if dur_ratio is not None:
+        if name_score > 0:
+            return name_score * 0.48 + dur_ratio * 0.27 + count_score * 0.15 + rank_score * 0.10
+        return dur_ratio * 0.55 + count_score * 0.25 + rank_score * 0.20
+
+    if name_score > 0:
+        return name_score * 0.65 + count_score * 0.20 + rank_score * 0.15
+    return count_score * 0.20 + rank_score * 0.30
+
+
+def _rank_artist_catalog_candidates(
+    tagged: list[tuple[Path, dict]],
+    terms: list[str],
+    candidates: list[tuple[dict, list[dict]]],
+) -> list[tuple[dict, list[dict], float]]:
+    target_count = len(tagged)
+    scored = [
+        (_score_artist_catalog_candidate(album, tracks, terms, target_count, rank, tagged=tagged), rank, album, tracks)
+        for rank, (album, tracks) in enumerate(candidates)
+    ]
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [(album, tracks, score) for score, _rank, album, tracks in scored[:ARTIST_CATALOG_CANDIDATE_LIMIT]]
+
+
+def _pre_rank_raw_albums(
+    raw_albums: list[dict],
+    tagged: list[tuple[Path, dict]],
+    terms: list[str],
+) -> list[dict]:
+    """Pre-rank raw iTunes collection dicts before fetching expensive track details."""
+    target_count = len(tagged)
+    scored = []
+    for rank, raw in enumerate(raw_albums):
+        pseudo = {
+            "name": raw.get("collectionName", ""),
+            "track_count": raw.get("trackCount") or 0,
+        }
+        score = _score_artist_catalog_candidate(pseudo, [], terms, target_count, rank)
+        scored.append((score, rank, raw))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    return [raw for _score, _rank, raw in scored[:ARTIST_CATALOG_DETAIL_LIMIT]]
+
+
+def itunes_artist_catalog_candidates(
+    tagged: list[tuple[Path, dict]],
+    folder: Path,
+    raw_album: str,
+    raw_artist: str,
+    opts,
+    cancel: threading.Event | None = None,
+) -> list[Candidate]:
+    """Ranked candidates from the artist's iTunes catalog, for a folder the
+    automatic match failed or doubted. Song groups first, then album
+    lookups (pre-ranked to cap detail fetches)."""
+    if not raw_artist or cancelled(cancel):
+        return []
+    terms = _candidate_local_terms(tagged, folder, raw_album)
+    artist_query = lookup_artist_alias(raw_artist, opts.simplified) or raw_artist
+
+    out: list[Candidate] = []
+    song_groups = _itunes_artist_song_album_candidates(artist_query, opts, cancel=cancel)
+    if not song_groups and artist_query != raw_artist:
+        song_groups = _itunes_artist_song_album_candidates(raw_artist, opts, cancel=cancel)
+    for album, tracks, score in _rank_artist_catalog_candidates(tagged, terms, song_groups):
+        out.append(Candidate.from_album(album, tracks, "artist-catalog", score, source="itunes"))
+    if out:
+        return out
+    if cancelled(cancel):
+        return []
+
+    raw_albums = _itunes_lookup_artist_albums(artist_query, opts, cancel=cancel)
+    if not raw_albums and artist_query != raw_artist:
+        raw_albums = _itunes_lookup_artist_albums(raw_artist, opts, cancel=cancel)
+    detail_candidates: list[tuple[dict, list[dict]]] = []
+    for raw_album in _pre_rank_raw_albums(raw_albums, tagged, terms):
+        if cancelled(cancel):
+            break
+        album_id = str(raw_album.get("collectionId", ""))
+        if not album_id:
+            continue
+        album, tracks = itunes_album_detail(album_id, opts, cancel=cancel)
+        if not album or not tracks:
+            continue
+        detail_candidates.append((album, tracks))
+        if len(detail_candidates) >= ARTIST_CATALOG_CANDIDATE_LIMIT:
+            break
+
+    for album, tracks, score in _rank_artist_catalog_candidates(tagged, terms, detail_candidates):
+        out.append(Candidate.from_album(album, tracks, "artist-catalog", score, source="itunes"))
+    return out
+
+
+def itunes_artist_catalog_tracks(artist_queries: list[str], opts,
+                                 cancel: threading.Event | None = None) -> list[dict]:
+    """Tracks from the artist's song groups, for matching a folder of singles."""
+    tracks: list[dict] = []
+    tried: set[str] = set()
+    for query in artist_queries:
+        cleaned = (query or "").strip()
+        if not cleaned or cleaned.casefold() in tried:
+            continue
+        tried.add(cleaned.casefold())
+        if cancelled(cancel):
+            break
+        for _album, album_tracks in _itunes_artist_song_album_candidates(cleaned, opts, cancel=cancel):
+            tracks.extend(album_tracks)
+        # Don't ask again with the English alias once the Chinese name did well.
+        if len(tracks) >= 15:
+            break
+    return tracks
+
+
+# ---------- manual candidate search ---------- #
+
+def itunes_search_candidates(album: str, artist: str, local_count: int, opts,
+                             cancel: threading.Event | None = None) -> list[Candidate]:
+    """Albums for a manual search: the combined search first, then the
+    artist's albums that fit the name or track count, with tracklists."""
+    target_count = local_count or 0
+    candidates: list[Candidate] = []
+    seen: set[str] = set()
+
+    def make_candidate(a, phase, score):
+        return Candidate(
+            source="itunes",
+            album_id=str(a.get("collectionId", "")),
+            name=to_zh_cn(a.get("collectionName", ""), opts.simplified),
+            artist=to_zh_cn(a.get("artistName", ""), opts.simplified),
+            track_count=a.get("trackCount") or 0,
+            via=phase,
+            score=round(score, 3),
+            artwork_url=(a.get("artworkUrl100") or "").replace("100x100", "600x600"),
+            release_date=(a.get("releaseDate") or "")[:10],
+            storefront=a.get("storefront", ""),
+        )
+
+    # Phase A: direct combined search.
+    parts = [p for p in (artist, album) if p]
+    if parts:
+        direct = itunes_search_albums(" ".join(parts), opts, cancel=cancel)
+        for idx, a in enumerate(direct):
+            aid = str(a.get("collectionId", ""))
+            if not aid or aid in seen:
+                continue
+            seen.add(aid)
+            rank_score = max(0.0, 1.0 - idx * 0.10)
+            tc = a.get("trackCount") or 0
+            if target_count:
+                tc_diff = abs(tc - target_count)
+                tc_score = 1.0 if tc_diff == 0 else (0.85 if tc_diff <= 1 else 0.5)
+            else:
+                tc_score = 0.6
+            ns = name_match_score(album, a.get("collectionName", "")) if album else 0.5
+            score = rank_score * 0.3 + tc_score * 0.3 + ns * 0.4
+            candidates.append(make_candidate(a, "direct", score))
+
+    # Phase B: artist→albums + name/count match.
+    if artist and not cancelled(cancel):
+        artist_albums = _itunes_lookup_artist_albums(artist, opts, cancel=cancel)
+        for a in artist_albums:
+            aid = str(a.get("collectionId", ""))
+            if not aid or aid in seen:
+                continue
+            ns = name_match_score(album, a.get("collectionName", "")) if album else 0.4
+            tc = a.get("trackCount") or 0
+            if target_count and abs(tc - target_count) <= 2:
+                ns += 0.15
+            if ns < 0.35:
+                continue
+            seen.add(aid)
+            candidates.append(make_candidate(a, "artist-list", ns + 0.05))
+
+    candidates.sort(key=lambda c: c.score, reverse=True)
+    candidates = candidates[:6]
+    for c in candidates:
+        if cancelled(cancel):
+            break
+        _, tracks = itunes_album_detail(c.album_id, opts, cancel=cancel)
+        c.tracks = tracks
+        if tracks:
+            c.track_count = len(tracks)
+    return candidates

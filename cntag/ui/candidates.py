@@ -10,6 +10,7 @@ from PIL import Image, ImageTk
 from ..http import http_session
 from ..i18n import tr
 from ..matching import duration_fit
+from ..models import Row
 from ..resolve import search_candidates
 from ..scanner import candidate_rows, load_tagged
 from .common import BORDER, CARD, MUTED
@@ -209,31 +210,27 @@ class CandidatesMixin:
                 return
             if cand is result.chosen:
                 return   # it was picked while the preview was loading
-            rows, weak = payload
-            if weak:
-                for row in rows:
-                    row.apply = False
-            self._show_preview(result, cand, rows, weak)
+            self._show_preview(result, cand, *payload)
             selection = self.candidate_tree.selection()
             if selection and self._current_candidates[int(selection[0])] is cand:
                 self._show_candidate_detail(cand)   # its tracklist may just have been fetched
 
-        self._run_async(work, done,
-                        lambda exc: self.status_var.set(tr("载入候选专辑失败：{0}", exc)))
+        self._run_async(work, done, self._candidate_failed)
+
+    def _candidate_failed(self, exc) -> None:
+        self.status_var.set(tr("载入候选专辑失败：{0}", exc))
 
     def _show_candidate_detail(self, cand) -> None:
         self.track_listbox.delete(0, "end")
-        if cand is None:
-            self.cover_label.configure(image="", text=tr("无封面"))
-            self.cover_image = None
-            return
-        for track in cand.tracks:
-            cd = track.get("cd") or 1
-            no = track.get("no") or ""
-            prefix = f"{cd}-{no}" if (cand.tracks and max(t.get("cd") or 1 for t in cand.tracks) > 1) else f"{no}"
-            self.track_listbox.insert("end", f"{prefix} {track.get('name', '')}")
         self.cover_label.configure(image="", text=tr("无封面"))
         self.cover_image = None
+        if cand is None:
+            return
+        multi_disc = any((t.get("cd") or 1) > 1 for t in cand.tracks)
+        for track in cand.tracks:
+            no = track.get("no") or ""
+            prefix = f"{track.get('cd') or 1}-{no}" if multi_disc else f"{no}"
+            self.track_listbox.insert("end", f"{prefix} {track.get('name', '')}")
         if cand.artwork_url:
             self._load_cover(cand.artwork_url)
 
@@ -252,19 +249,16 @@ class CandidatesMixin:
             response = http_session().get(url, timeout=15)
             response.raise_for_status()
             image = Image.open(BytesIO(response.content)).convert("RGB")
-            image = image.resize((size, size), Image.Resampling.LANCZOS)
-            return url, image
+            return image.resize((size, size), Image.Resampling.LANCZOS)
 
-        def done(result):
-            self._cover_loading.discard(result[0])
-            photo = ImageTk.PhotoImage(result[1])
-            self._cover_cache[result[0]] = photo
+        def done(image):
+            self._cover_loading.discard(url)
+            photo = ImageTk.PhotoImage(image)
+            self._cover_cache[url] = photo
             # Only show if the selected candidate still points at this URL.
             selection = self.candidate_tree.selection()
-            if selection:
-                cand = self._current_candidates[int(selection[0])]
-                if cand.artwork_url == result[0]:
-                    self._set_cover(photo)
+            if selection and self._current_candidates[int(selection[0])].artwork_url == url:
+                self._set_cover(photo)
 
         def failed(_exc):
             self._cover_loading.discard(url)
@@ -302,23 +296,18 @@ class CandidatesMixin:
                 return  # stale
             self._commit_candidate(result, cand, *payload)
 
-        self._run_async(work, done,
-                        lambda exc: self.status_var.set(tr("载入候选专辑失败：{0}", exc)))
+        self._run_async(work, done, self._candidate_failed)
 
-    def _commit_candidate(self, result, cand, rows: list[dict], weak: bool) -> None:
+    def _commit_candidate(self, result, cand, rows: list[Row], weak: bool) -> None:
         result.rows = rows
         result.chosen = cand
         result.status = "needs_confirm" if weak else "matched"
         result.stale = False
         result.incomplete = False
-        if weak:
-            for row in rows:
-                row.apply = False
         self._fill_candidates(result.candidates, result)
         self._show_rows(result)
         if self.selected_index is not None:
             self._refresh_album_row(self.selected_index)
-        self._update_apply_count()
 
     def _manual_search(self) -> None:
         if self._current_result is None:

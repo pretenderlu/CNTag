@@ -10,24 +10,25 @@ from ..rounded_panel import RoundedPanel
 from .common import (
     ACCENT,
     BACKGROUND,
+    HEADER,
 )
 
 
 class LayoutMixin:
     def _build_ui(self) -> None:
-        header = tk.Frame(self.root, bg="#1D1C31", height=self._px(96))
+        header = tk.Frame(self.root, bg=HEADER, height=self._px(96))
         header.pack(fill="x")
         header.pack_propagate(False)
-        header_content = tk.Frame(header, bg="#1D1C31")
+        header_content = tk.Frame(header, bg=HEADER)
         header_content.pack(fill="both", expand=True, padx=self._px(26), pady=self._px(16))
         if hasattr(self, "header_icon"):
-            self.header_icon_label = tk.Label(header_content, image=self.header_icon, bg="#1D1C31")
+            self.header_icon_label = tk.Label(header_content, image=self.header_icon, bg=HEADER)
             self.header_icon_label.pack(side="left", padx=(0, self._px(15)))
-        titles = tk.Frame(header_content, bg="#1D1C31")
+        titles = tk.Frame(header_content, bg=HEADER)
         titles.pack(side="left", fill="y")
-        tk.Label(titles, text="CNTag", bg="#1D1C31", fg="#FFFFFF", font=(self.ui_semibold, 24)).pack(anchor="w")
-        tk.Label(titles, text=tr("还中文音乐库以中文标签与文件名"), bg="#1D1C31", fg="#BAB8D0", font=(self.cjk_font, 10)).pack(anchor="w")
-        tk.Label(header_content, text=tr("拼音 / 英文标签  →  中文标签"), bg="#1D1C31", fg="#BDB5FF", font=(self.ui_semibold, 12)).pack(side="right", pady=self._px(14))
+        tk.Label(titles, text="CNTag", bg=HEADER, fg="#FFFFFF", font=(self.ui_semibold, 24)).pack(anchor="w")
+        tk.Label(titles, text=tr("还中文音乐库以中文标签与文件名"), bg=HEADER, fg="#BAB8D0", font=(self.cjk_font, 10)).pack(anchor="w")
+        tk.Label(header_content, text=tr("拼音 / 英文标签  →  中文标签"), bg=HEADER, fg="#BDB5FF", font=(self.ui_semibold, 12)).pack(side="right", pady=self._px(14))
 
         body = ttk.Frame(self.root, padding=(self._px(22), self._px(18), self._px(22), self._px(12)))
         body.pack(fill="both", expand=True)

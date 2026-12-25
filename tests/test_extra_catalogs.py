@@ -224,7 +224,7 @@ class DiscogsCatalogTests(unittest.TestCase):
         self.assertEqual(result.rows[0]["new_title"], "七里香")
         resolve_two_stage.assert_not_called()
 
-    @patch("cntag.resolve.itunes_search_albums")
+    @patch("cntag.catalog_itunes.itunes_search_albums")
     @patch("cntag.resolve.discogs_search_candidates")
     def test_search_candidates_respects_discogs_only(self, dc_search, itunes_search):
         from cntag.models import Candidate

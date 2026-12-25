@@ -7,9 +7,9 @@ from cntag.resolve import search_candidates
 
 
 class SearchCandidatesTests(unittest.TestCase):
-    @patch("cntag.resolve._itunes_lookup_artist_albums", return_value=[])
-    @patch("cntag.resolve.itunes_album_detail")
-    @patch("cntag.resolve.itunes_search_albums")
+    @patch("cntag.catalog_itunes._itunes_lookup_artist_albums", return_value=[])
+    @patch("cntag.catalog_itunes.itunes_album_detail")
+    @patch("cntag.catalog_itunes.itunes_search_albums")
     def test_candidates_list_matched_album_even_when_album_and_artist_are_not_chinese(
         self, itunes_search_albums, itunes_album_detail, _itunes_lookup_artist_albums
     ):
@@ -40,7 +40,7 @@ class SearchCandidatesTests(unittest.TestCase):
         self.assertEqual(candidate.artist, "Gareth.T")
         self.assertEqual([track["name"] for track in candidate.tracks], ["下一句", "紧急联络人"])
 
-    @patch("cntag.resolve.itunes_search_albums")
+    @patch("cntag.catalog_itunes.itunes_search_albums")
     @patch("cntag.resolve.mb_search_candidates")
     def test_musicbrainz_only_search_skips_itunes(self, mb_search, itunes_search):
         from cntag.models import Candidate
