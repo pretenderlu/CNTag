@@ -161,6 +161,7 @@ class MusicBrainzCatalogTests(unittest.TestCase):
         result = scan_album(group, ScanOptions(sources=("musicbrainz",), delay=0))
         self.assertEqual(result.status, "matched")
         self.assertEqual((result.chosen.name, result.chosen.artist), ("叶惠美", "周杰伦"))
+        self.assertEqual(result.chosen.catalog_name, "Ye Hui Mei")
         self.assertEqual(result.rows[0]["new_album"], "叶惠美")
         self.assertEqual(result.rows[0]["new_albumartist"], "周杰伦")
 
@@ -327,6 +328,21 @@ class MusicBrainzCatalogTests(unittest.TestCase):
                                     "Khalil Fong", 30, ScanOptions(delay=0), cn_artist="方大同")
         self.assertIsNotNone(found)
         self.assertEqual(best_release.call_args.args[0], "rg-2011")
+
+    @patch("cntag.catalog_musicbrainz.mb_release_group_best_release")
+    @patch("cntag.catalog_musicbrainz._mb_search_release_groups")
+    @patch("cntag.encyclopedia._mb_find_artist", return_value=None)
+    def test_search_fallback_needs_the_name_to_match(self, _find_artist, search, best_release):
+        """A search hit sharing only 香港 and 演唱会 with the album is another
+        concert, however high MusicBrainz ranks it."""
+        search.return_value = [{"id": "rg-x", "title": "北京-香港演唱會", "score": 100,
+                                "artist-credit": [{"name": "方大同", "artist": {"name": "方大同"}}]}]
+        best_release.return_value = ({"id": "rel-x", "name": "北京-香港演唱會"},
+                                     [{"id": "rec-1", "name": "未来", "no": 1, "cd": 1}])
+        found = mb.mb_resolve_album("15 Khalil Live in HK 2011", "Khalil Fong", 30, ScanOptions(delay=0),
+                                    cn_album="15 香港演唱会2011", cn_artist="方大同")
+        self.assertIsNone(found)
+        best_release.assert_not_called()
 
 if __name__ == "__main__":
     unittest.main()

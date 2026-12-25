@@ -78,6 +78,8 @@ EN = {
     "曲号 + 别名": "Track # + alias",
     "曲号（时长不符）": "Track # (length differs)",
     "曲号（碟号不明）": "Track # (disc unclear)",
+    "{0}（曲库标题：{1}）": "{0} (catalog title: {1})",
+    "曲号（编号与曲目表不同）": "Track # (numbered differently)",
     "别名": "Alias",
     "时长": "Length",
     "文件顺序": "File order",

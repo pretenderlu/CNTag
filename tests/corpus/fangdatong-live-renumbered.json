@@ -1,0 +1,629 @@
+{
+ "note": "真实音乐库：方大同《This Love Live 2007》对上它自己的现场版曲目表。文件按 1–21 编号，MusicBrainz 上是两碟（12 + 10 首）且顺序不同，所以曲号指向的是别的歌；“Tou Nan Dai Nu”把 Tuo 拼错了，曲库里又写成“拖男带”，只剩曲号可用，曾被只凭曲号自动勾选成“认识你”。编号与曲目表不一致时，只凭曲号的行不能自动勾选。",
+ "base_confidence": 0.94,
+ "min_recall": 0.95,
+ "album": {
+  "name": "This Love Live 2007",
+  "artist": "方大同",
+  "source": "musicbrainz 4da20b4f-01bc-4f96-bc5b-d65485497927",
+  "tracks": [
+   {
+    "cd": 1,
+    "no": 1,
+    "name": "Signed Sealed Delivered",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 2,
+    "name": "妹妹",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 3,
+    "name": "苏丽珍",
+    "duration": null,
+    "aliases": [
+     "蘇麗珍"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 4,
+    "name": "歌手与模特儿2",
+    "duration": null,
+    "aliases": [
+     "歌手與模特兒2"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 5,
+    "name": "每天每天",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 6,
+    "name": "南音",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 7,
+    "name": "偷笑",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 8,
+    "name": "认识你",
+    "duration": null,
+    "aliases": [
+     "認識你"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 9,
+    "name": "相思河畔",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 10,
+    "name": "Isn't She Lovely",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 1,
+    "no": 11,
+    "name": "拖男带",
+    "duration": null,
+    "aliases": [
+     "拖男帶"
+    ]
+   },
+   {
+    "cd": 1,
+    "no": 12,
+    "name": "春风吹",
+    "duration": null,
+    "aliases": [
+     "春風吹"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 1,
+    "name": "手拖手",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 2,
+    "name": "诗人的情人",
+    "duration": null,
+    "aliases": [
+     "詩人的情人"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 3,
+    "name": "Whenever, Wherever, Whatever",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 4,
+    "name": "四人游",
+    "duration": null,
+    "aliases": [
+     "四人遊"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 5,
+    "name": "You've Got A Friend",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 6,
+    "name": "Goodbye Melody Rose",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 7,
+    "name": "我们能不能",
+    "duration": null,
+    "aliases": [
+     "我們能不能"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 8,
+    "name": "What`s Going On",
+    "duration": null,
+    "aliases": []
+   },
+   {
+    "cd": 2,
+    "no": 9,
+    "name": "爱爱爱",
+    "duration": null,
+    "aliases": [
+     "愛愛愛"
+    ]
+   },
+   {
+    "cd": 2,
+    "no": 10,
+    "name": "叫我怎么说",
+    "duration": null,
+    "aliases": [
+     "叫我怎麼說"
+    ]
+   }
+  ]
+ },
+ "files": [
+  {
+   "name": "01 Mei Mei (This Love Live 2007).flac",
+   "tags": {
+    "title": "Mei Mei (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "1",
+    "discnumber": "1"
+   },
+   "duration": 207.13,
+   "ids": {
+    "isrc": "HKI490767101",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    2
+   ]
+  },
+  {
+   "name": "02 Su Li Zhen (This Love Live 2007).flac",
+   "tags": {
+    "title": "Su Li Zhen (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "2",
+    "discnumber": "1"
+   },
+   "duration": 131.88,
+   "ids": {
+    "isrc": "HKI490767102",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    3
+   ]
+  },
+  {
+   "name": "03 Ge Shou Yu Mo Te Er (This Love Live 2007).flac",
+   "tags": {
+    "title": "Ge Shou Yu Mo Te Er (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "3",
+    "discnumber": "1"
+   },
+   "duration": 277.6,
+   "ids": {
+    "isrc": "HKI490767103",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    4
+   ]
+  },
+  {
+   "name": "04 Mei Tian Mei Tian (This Love Live 2007).flac",
+   "tags": {
+    "title": "Mei Tian Mei Tian (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "4",
+    "discnumber": "1"
+   },
+   "duration": 237.4,
+   "ids": {
+    "isrc": "HKI490767104",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    5
+   ]
+  },
+  {
+   "name": "05 Nan Yin (This Love Live 2007).flac",
+   "tags": {
+    "title": "Nan Yin (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "5",
+    "discnumber": "1"
+   },
+   "duration": 271.84,
+   "ids": {
+    "isrc": "HKI490767105",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    6
+   ]
+  },
+  {
+   "name": "06 Tou Xiao (This Love Live 2007).flac",
+   "tags": {
+    "title": "Tou Xiao (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "6",
+    "discnumber": "1"
+   },
+   "duration": 235.11,
+   "ids": {
+    "isrc": "HKI490767106",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    7
+   ]
+  },
+  {
+   "name": "07 Ren Shi Ni (This Love Live 2007).flac",
+   "tags": {
+    "title": "Ren Shi Ni (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "7",
+    "discnumber": "1"
+   },
+   "duration": 288.31,
+   "ids": {
+    "isrc": "HKI490767107",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    8
+   ]
+  },
+  {
+   "name": "08 Tou Nan Dai Nu (This Love Live 2007).flac",
+   "tags": {
+    "title": "Tou Nan Dai Nu (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "8",
+    "discnumber": "1"
+   },
+   "duration": 346.11,
+   "ids": {
+    "isrc": "HKI490767108",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    11
+   ]
+  },
+  {
+   "name": "09 Chun Feng Cui (This Love Live 2007).flac",
+   "tags": {
+    "title": "Chun Feng Cui (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "9",
+    "discnumber": "1"
+   },
+   "duration": 211.16,
+   "ids": {
+    "isrc": "HKI490767109",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    12
+   ]
+  },
+  {
+   "name": "10 Sou Tuo Sou (This Love Live 2007).flac",
+   "tags": {
+    "title": "Sou Tuo Sou (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "10",
+    "discnumber": "1"
+   },
+   "duration": 233.81,
+   "ids": {
+    "isrc": "HKI490767110",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    1
+   ]
+  },
+  {
+   "name": "11 Shi Ren De Qing Ren (This Love Live 2007).flac",
+   "tags": {
+    "title": "Shi Ren De Qing Ren (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "11",
+    "discnumber": "1"
+   },
+   "duration": 268.72,
+   "ids": {
+    "isrc": "HKI490767111",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    2
+   ]
+  },
+  {
+   "name": "12 Si Ren You (This Love Live 2007).flac",
+   "tags": {
+    "title": "Si Ren You (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "12",
+    "discnumber": "1"
+   },
+   "duration": 375.87,
+   "ids": {
+    "isrc": "HKI490767112",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    4
+   ]
+  },
+  {
+   "name": "13 Goodbye Melody Rose (This Love Live 2007).flac",
+   "tags": {
+    "title": "Goodbye Melody Rose (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "13",
+    "discnumber": "1"
+   },
+   "duration": 197.57,
+   "ids": {
+    "isrc": "HKI490767113",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    6
+   ]
+  },
+  {
+   "name": "14 Wo Men Neng Bu Neng (This Love Live 2007).flac",
+   "tags": {
+    "title": "Wo Men Neng Bu Neng (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "14",
+    "discnumber": "1"
+   },
+   "duration": 247.51,
+   "ids": {
+    "isrc": "HKI490767114",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    7
+   ]
+  },
+  {
+   "name": "15 Ai Ai Ai (This Love Live 2007).flac",
+   "tags": {
+    "title": "Ai Ai Ai (This Love Live 2007)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "15",
+    "discnumber": "1"
+   },
+   "duration": 220.77,
+   "ids": {
+    "isrc": "HKI490767115",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    9
+   ]
+  },
+  {
+   "name": "16 Xiang Si He Pan (Live).flac",
+   "tags": {
+    "title": "Xiang Si He Pan (Live)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "16",
+    "discnumber": "1"
+   },
+   "duration": 178.95,
+   "ids": {
+    "isrc": "HKI490767116",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    9
+   ]
+  },
+  {
+   "name": "17 Signed Sealed Delivered (Live).flac",
+   "tags": {
+    "title": "Signed Sealed Delivered (Live)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "17",
+    "discnumber": "1"
+   },
+   "duration": 183.28,
+   "ids": {
+    "isrc": "HKI490767117",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "18 Isn't She Lovely (Live).flac",
+   "tags": {
+    "title": "Isn't She Lovely (Live)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "18",
+    "discnumber": "1"
+   },
+   "duration": 173.08,
+   "ids": {
+    "isrc": "HKI490767119",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    1,
+    10
+   ]
+  },
+  {
+   "name": "19 Whenever Wherever Whatever (Live).flac",
+   "tags": {
+    "title": "Whenever Wherever Whatever (Live)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "19",
+    "discnumber": "1"
+   },
+   "duration": 222.87,
+   "ids": {
+    "isrc": "HKI490767120",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    3
+   ]
+  },
+  {
+   "name": "20 You've Got A Friend (Live).flac",
+   "tags": {
+    "title": "You've Got A Friend (Live)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "20",
+    "discnumber": "1"
+   },
+   "duration": 324.24,
+   "ids": {
+    "isrc": "HKI490767121",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    5
+   ]
+  },
+  {
+   "name": "21 What's Going On (Live).flac",
+   "tags": {
+    "title": "What's Going On (Live)",
+    "artist": "Khalil Fong",
+    "album": "This Love Live 2007 (Live 2007)",
+    "albumartist": "Khalil Fong",
+    "genre": "Asia",
+    "tracknumber": "21",
+    "discnumber": "1"
+   },
+   "duration": 288.45,
+   "ids": {
+    "isrc": "HKI490767122",
+    "barcode": "0085365987029"
+   },
+   "expect": [
+    2,
+    8
+   ]
+  }
+ ]
+}

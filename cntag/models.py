@@ -125,6 +125,7 @@ class Album(TypedDict, total=False):
     artwork_url: str
     release_date: str
     release_group_id: str        # MusicBrainz only
+    catalog_name: str            # the catalog's own title when `name` is a translation of it
 
 
 @dataclass(slots=True)
@@ -187,6 +188,7 @@ class Candidate:
     artwork_url: str = ""
     release_date: str = ""
     storefront: str = ""
+    catalog_name: str = ""       # the catalog's own title when `name` is a translation of it
 
     @classmethod
     def from_album(cls, album: Album, tracks: list[Track], via: str, score: float,
@@ -205,6 +207,7 @@ class Candidate:
             artwork_url=album.get("artwork_url", ""),
             release_date=album.get("release_date", ""),
             storefront=album.get("storefront", ""),
+            catalog_name=album.get("catalog_name", ""),
         )
 
 

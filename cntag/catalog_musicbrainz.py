@@ -91,8 +91,10 @@ def _normalize_release(
         return {}, []
 
     raw_title = (rel.get("title") or "").strip()
+    catalog_name = ""
     if not has_cjk(raw_title) and cn_album_hint and has_cjk(cn_album_hint):
         album_title = to_zh_cn(cn_album_hint, opts.simplified)
+        catalog_name = raw_title  # shown next to the translation, so a wrong match shows
     else:
         album_title = to_zh_cn(raw_title, opts.simplified)
 
@@ -165,6 +167,7 @@ def _normalize_release(
         "artwork_url": _artwork_url(release_id),
         "release_date": release_date,
         "release_group_id": str((rel.get("release-group") or {}).get("id") or ""),
+        "catalog_name": catalog_name,
     }
     return album, tracks
 
@@ -640,6 +643,10 @@ def mb_resolve_album(
             album_name_score(q, rg_title)
             for q in {x for x in (album_q, raw_album) if x}
         )
+        if ns < 0.65:
+            # MusicBrainz ranks by its own text search, which matches any
+            # shared word (香港, 演唱会); it can't stand in for the name.
+            continue
         mb_sc = int(rg.get("score") or 0) / 100.0
         total = ns * 0.65 + mb_sc * 0.35 - idx * 0.03
         scored_rgs.append((total, rg))

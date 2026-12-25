@@ -173,6 +173,24 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class RenumberedFolderTests(unittest.TestCase):
+    def test_a_bare_number_is_only_a_suggestion_when_the_folder_is_numbered_differently(self):
+        """Files numbered 1-5 against a two-disc tracklist: the titles show the
+        numbers point at other tracks, so file 1's number must not take 稻香
+        from the file whose title is 稻香."""
+        titles = ("Intro", "Dao Xiang", "Ye Qu", "Ge Qian", "Yuan You Hui")
+        files = [Path(f"0{n}.flac") for n in range(1, 6)]
+        tagged = [(path, {"title": title, "tracknumber": str(n), "discnumber": "1"})
+                  for n, (path, title) in enumerate(zip(files, titles, strict=True), 1)]
+        tracks = [track("稻香", 1), track("夜曲", 2),
+                  track("搁浅", 1, cd=2), track("园游会", 2, cd=2), track("以父之名", 3, cd=2)]
+        rows = build_rows(AlbumGroup(folder=Path("album"), files=files), tagged, candidate(tracks), 0.95, ScanOptions())
+        self.assertEqual([r["new_title"] for r in rows[1:]], ["稻香", "夜曲", "搁浅", "园游会"])
+        self.assertTrue(all(r.apply for r in rows[1:]))
+        self.assertFalse(rows[0].apply)
+        self.assertNotEqual(rows[0]["new_title"], "稻香")
+
+
 class TitlePinyinMatchingTests(unittest.TestCase):
     def test_tracknumber_and_title_match_gives_highest_confidence(self):
         matched, method = match_file_to_track(
@@ -203,6 +221,16 @@ class TitlePinyinMatchingTests(unittest.TestCase):
         self.assertEqual(method, "title-pinyin")
 
 
+    def test_a_title_naming_another_track_beats_a_partly_alike_numbered_one(self):
+        tracks = [track("晴天", 1, duration=269), track("七里香", 2, duration=299)]
+        found, method = match_file_to_track({"title": "Qing Tian", "tracknumber": "2"}, tracks)
+        self.assertEqual((found["name"], method), ("晴天", "title-pinyin"))
+        # The numbered track keeps it when its length agrees as well.
+        found, method = match_file_to_track(
+            {"title": "Qing Tian", "tracknumber": "2", "_duration": 298.5}, tracks)
+        self.assertEqual((found["name"], method), ("七里香", "tracknumber+duration"))
+
+
 class ArtistMismatchDemotionTests(unittest.TestCase):
     """A resolved album by a different artist is demoted to needs_confirm."""
 
@@ -227,6 +255,33 @@ class ArtistMismatchDemotionTests(unittest.TestCase):
         self.assertEqual(result.status, "needs_confirm")
         self.assertTrue(all(not r["apply"] for r in result.rows))
         self.assertTrue(any("不符" in m for m in logs))
+
+
+class EncyclopediaStageTests(unittest.TestCase):
+    @patch("cntag.encyclopedia.artist_albums")
+    @patch("cntag.encyclopedia.find_artist_candidates")
+    def test_another_albums_chinese_name_is_not_a_translation(self, find_artists, albums):
+        """The live album is known only by its English title; the studio
+        album with a Chinese name matches less well and must not stand in."""
+        from cntag.resolve import _encyclopedia_resolve
+        find_artists.return_value = [{"source": "mb", "id": "art-1", "cn_name": "方大同"}]
+        albums.return_value = [
+            {"id": "rg-studio", "name": "愛愛愛", "aliases": ["This Love"], "cn_name": "愛愛愛"},
+            {"id": "rg-live", "name": "This Love Live 2007", "aliases": []},
+        ]
+        found = _encyclopedia_resolve("This Love Live 2007", "Khalil Fong", ScanOptions(delay=0))
+        self.assertEqual(found["ext_album_id"], "rg-live")
+        self.assertEqual((found["cn_album"], found["cn_artist"]), ("This Love Live 2007", "方大同"))
+
+    @patch("cntag.encyclopedia.artist_albums")
+    @patch("cntag.encyclopedia.find_artist_candidates")
+    def test_a_chinese_name_wins_a_tie(self, find_artists, albums):
+        from cntag.resolve import _encyclopedia_resolve
+        find_artists.return_value = [{"source": "mb", "id": "art-1", "cn_name": "李荣浩"}]
+        albums.return_value = [{"id": "rg-en", "name": "Ear", "aliases": []},
+                               {"id": "rg-zh", "name": "耳朵", "aliases": ["Ear"], "cn_name": "耳朵"}]
+        found = _encyclopedia_resolve("Ear", "Ronghao Li", ScanOptions(delay=0))
+        self.assertEqual((found["ext_album_id"], found["cn_album"]), ("rg-zh", "耳朵"))
 
 
 class MatchingAndResolutionImprovementsTests(unittest.TestCase):
@@ -337,6 +392,16 @@ class MatchingAndResolutionImprovementsTests(unittest.TestCase):
         self.assertIsNotNone(rec)
         self.assertEqual(rec["id"], "high")
         self.assertEqual(rec["cn_name"], "周杰倫")
+
+
+    def test_invisible_characters_in_catalog_names_are_not_written(self):
+        f1 = Path("02. Wo Hen Xiao Peng You.flac")
+        tracks = [track("\u2060我很小朋友", 2, album_name="THE PROTÉGÉ")]
+        rows = build_rows(AlbumGroup(folder=Path("album"), files=[f1]),
+                          [(f1, {"title": "Wo Hen Xiao Peng You", "tracknumber": "2"})],
+                          Candidate(source="musicbrainz", album_id="1", name="THE PROTÉGÉ\ufeff",
+                                    artist="汤令山", track_count=1, tracks=tracks), 0.95, ScanOptions())
+        self.assertEqual((rows[0]["new_title"], rows[0]["new_album"]), ("我很小朋友", "THE PROTÉGÉ"))
 
 
 class DurationAndArtistSinglesTests(unittest.TestCase):

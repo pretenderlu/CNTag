@@ -33,6 +33,7 @@ def method_label(method: str) -> str:
         "tracknumber": tr("曲号"),
         "tracknumber-conflict": tr("曲号（时长不符）"),
         "tracknumber-ambiguous": tr("曲号（碟号不明）"),
+        "tracknumber-renumbered": tr("曲号（编号与曲目表不同）"),
         "alias-exact": tr("别名"),
         "title-pinyin": tr("标题"),
         "duration": tr("时长"),

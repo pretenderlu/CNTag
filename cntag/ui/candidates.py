@@ -137,8 +137,11 @@ class CandidatesMixin:
         for index, cand in enumerate(self._current_candidates):
             mark = "✓ " if result is not None and cand is result.chosen else ""
             source = cand.source + (f" · {cand.via}" if cand.via else "")
+            name = cand.name
+            if cand.catalog_name and cand.catalog_name != cand.name:
+                name = tr("{0}（曲库标题：{1}）", cand.name, cand.catalog_name)
             self.candidate_tree.insert("", "end", iid=str(index), values=(
-                mark + cand.name, cand.artist,
+                mark + name, cand.artist,
                 f"{cand.track_count} / {local_count}", "",
                 (cand.release_date or "")[:10], source))
         if self._current_candidates:

@@ -9,6 +9,7 @@ from .tags import TAG_FIELDS
 from .textutil import (
     album_name_score,
     artists_match,
+    clean_name,
     fold_key,
     has_cjk,
     looks_like_pinyin,
@@ -31,6 +32,10 @@ _CORROBORATED_METHODS = frozenset({
     "mb-track-id", "isrc", "tracknumber+title", "tracknumber+duration",
     "tracknumber+alias", "alias-exact", "title-pinyin",
 })
+# Methods that tie a file to a track by something other than its number,
+# and those where the number agreed with something else.
+_NUMBER_FREE_METHODS = frozenset({"mb-track-id", "isrc", "title-pinyin", "alias-exact", "duration"})
+_NUMBER_BACKED_METHODS = frozenset({"tracknumber+title", "tracknumber+duration", "tracknumber+alias"})
 _STEM_PATTERNS = (
     re.compile(r"^(?P<disc>\d{1,2})\s*[-.]\s*(?P<track>\d{1,3})\s*[-._)\]]\s*(?P<title>\S.*)?$"),
     re.compile(r"^(?P<disc>\d{1,2})\s*[-.]\s*(?P<track>\d{2,3})\s+(?P<title>[^\s\-._)\]].*)$"),
@@ -161,7 +166,7 @@ def build_row(path: Path, old: dict, new: dict, *, apply: bool,
               source=source, external_id=str(external_id or ""), match_method=method)
     for f in TAG_FIELDS:
         row[f"old_{f}"] = (old or {}).get(f, "")
-        row[f"new_{f}"] = (new or {}).get(f, "")
+        row[f"new_{f}"] = clean_name((new or {}).get(f, ""))
     for f in ROW_NUMBER_FIELDS:
         old_v = (old or {}).get(f, "")
         row[f"old_{f}"] = old_v
@@ -347,10 +352,16 @@ def match_file_to_track(tags: dict, tracks: list[Track],
             track_title_score = scores.get(id(track), 0.0)
             if track_title_score >= 0.9:
                 return track, "tracknumber+title"
-            if (best_title_track is not None and best_title_score >= 0.9
-                    and track_title_score < 0.5):
-                return best_title_track, "title-pinyin"
             d = duration_diff(file_dur, track.get("duration"))
+            if best_title_track is not None and best_title_score >= 0.9:
+                # The title names another track, which wins unless the numbered
+                # track's title is nearly as close, or partly alike with a length
+                # that agrees (`Qing Tian` numbered 2 is 晴天, not track 2 七里香,
+                # whose pinyin scores 0.59).
+                number_backed = d is not None and d <= DURATION_MATCH_TOLERANCE
+                if track_title_score < 0.5 or (best_title_score - track_title_score >= 0.2
+                                               and not number_backed):
+                    return best_title_track, "title-pinyin"
             if d is not None:
                 if d <= DURATION_MATCH_TOLERANCE:
                     return track, "tracknumber+duration"
@@ -415,7 +426,7 @@ def _method_confidence(method: str, base_confidence: float) -> float:
         return 0.97
     if method == "tracknumber+alias":
         return 0.96
-    if method in ("tracknumber-conflict", "tracknumber-ambiguous"):
+    if method in ("tracknumber-conflict", "tracknumber-ambiguous", "tracknumber-renumbered"):
         return UNCONFIRMED_CONFIDENCE
     if method.startswith(("tracknumber", "alias-exact")):
         return 0.95
@@ -432,6 +443,27 @@ def _method_confidence(method: str, base_confidence: float) -> float:
     if method == "position":
         return 0.65
     return base_confidence
+
+
+def _numbering_disagrees(group: AlbumGroup, proposals: list) -> bool:
+    """True when the files are numbered differently from this tracklist: of
+    the numbered files whose track is known from an ID, title or length, fewer
+    than half carry that track's disc and number (a live album numbered 1-21
+    against a two-disc tracklist). The other files' numbers then point at
+    the wrong tracks."""
+    agree = known = 0
+    for _prio, _idx, path, tags, track, method in proposals:
+        if track is None or method not in _NUMBER_FREE_METHODS | _NUMBER_BACKED_METHODS:
+            continue
+        number = parse_int(tags.get("tracknumber")) or tags.get("_stem_track")
+        if not number:
+            continue
+        disc = parse_int(tags.get("discnumber")) or group.disc_of.get(path) or tags.get("_stem_disc")
+        known += 1
+        if method in _NUMBER_BACKED_METHODS or (
+                track.get("no") == number and (not disc or (track.get("cd") or 1) == disc)):
+            agree += 1
+    return known >= 3 and agree * 2 < known
 
 
 def _assign_tracks_unique(
@@ -461,6 +493,14 @@ def _assign_tracks_unique(
         prio = _method_confidence(method, base_confidence) if track is not None else -1.0
         proposals.append((prio, idx, path, tags, track, method))
 
+    # In a folder numbered differently from the tracklist, a bare track number
+    # is a guess: it may only be suggested, and loses to any title match.
+    renumbered = _numbering_disagrees(group, proposals)
+    if renumbered:
+        proposals = [(UNCONFIRMED_CONFIDENCE, idx, path, tags, track, "tracknumber-renumbered")
+                     if method == "tracknumber" else (prio, idx, path, tags, track, method)
+                     for prio, idx, path, tags, track, method in proposals]
+
     ambiguous_first = {path for _prio, _idx, path, _tags, _track, method in proposals
                        if method == "tracknumber-ambiguous"}
     proposals.sort(key=lambda item: (-item[0], item[1]))
@@ -481,6 +521,8 @@ def _assign_tracks_unique(
     for path, tags in unassigned:
         if remaining_tracks:
             track, method = match_file_to_track(tags, remaining_tracks, disc_hint=group.disc_of.get(path))
+            if renumbered and method == "tracknumber":
+                method = "tracknumber-renumbered"
             if track is not None:
                 used_track_ids.add(id(track))
                 remaining_tracks = [t for t in remaining_tracks if id(t) != id(track)]
@@ -497,9 +539,10 @@ def _assign_tracks_unique(
         if trk is not None and method == "tracknumber" and trk.get("no") in guessed_numbers:
             assigned[path] = (trk, "tracknumber-ambiguous")
 
-    # Pass 3: position fallback when track/file counts align and the slot is free.
+    # Pass 3: position fallback when track/file counts align and the slot is
+    # free (file order follows the numbering, so not in a renumbered folder).
     for path, _tags in still_unassigned:
-        pos_track = pos_map.get(path)
+        pos_track = None if renumbered else pos_map.get(path)
         if pos_track is not None and id(pos_track) not in used_track_ids:
             used_track_ids.add(id(pos_track))
             assigned[path] = (pos_track, "position")

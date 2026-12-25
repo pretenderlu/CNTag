@@ -297,34 +297,35 @@ def _encyclopedia_resolve(raw_album: str, raw_artist: str,
         }
 
     # Score albums against raw_album across every available source's
-    # discography; pick the global best.
-    best = None  # (artist_rec, album_rec, score, cn_name)
+    # discography and pick the global best. An album with a Chinese name only
+    # wins a tie: when the best match has none (a live album known only by its
+    # English title), another album's Chinese name is not its translation, so
+    # just the artist is translated.
+    best = None  # (score, has a Chinese name, artist_rec, album_rec, cn_name)
     for artist in candidates:
         if cancelled(cancel):
             return None
         for alb in _encyc.artist_albums(artist, cancel=cancel):
             cand_names = [alb.get("name") or ""] + (alb.get("aliases") or [])
             cand_names = [n for n in cand_names if n]
-            for nm in cand_names:
-                score = album_name_score(raw_album, nm)
-                if best is None or score > best[2]:
-                    cn = alb.get("cn_name") or next(
-                        (n for n in cand_names if has_cjk(n)), None
-                    )
-                    if cn:
-                        best = (artist, alb, score, cn)
+            if not cand_names:
+                continue
+            score = round(max(album_name_score(raw_album, nm) for nm in cand_names), 2)
+            cn = alb.get("cn_name") or next((n for n in cand_names if has_cjk(n)), "")
+            if best is None or (score, bool(cn)) > best[:2]:
+                best = (score, bool(cn), artist, alb, cn)
 
-    if not best or best[2] < 0.55:
+    if not best or best[0] < 0.55:
         return None
 
-    artist, alb, score, cn = best
+    score, _, artist, alb, cn = best
     matched_artist = to_zh_cn(artist.get("cn_name") or primary["cn_name"], opts.simplified)
     return {
-        "cn_album": to_zh_cn(cn, opts.simplified),
+        "cn_album": to_zh_cn(cn, opts.simplified) if cn else raw_album,
         "cn_artist": matched_artist,
         "source": artist["source"],
         "via": f"{artist['source']}-discography",
-        "score": round(score, 2),
+        "score": score,
         "ext_artist_id": artist["id"],
         "ext_album_id": alb.get("id"),
     }

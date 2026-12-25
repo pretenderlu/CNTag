@@ -153,6 +153,15 @@ class UITests(unittest.TestCase):
         self.assertEqual(values[2], "10 / 2")
         self.assertEqual(len(self.app.compare_tree.get_children()), 1)
 
+    def test_candidate_shows_the_catalog_title_its_name_was_translated_from(self):
+        cand = Candidate(source="musicbrainz", album_id="1", name="15 香港演唱会2011", artist="方大同",
+                         track_count=16, catalog_name="Khalil Fong (Wonderland Live 2008)")
+        result = make_result("needs_confirm", rows=[make_row()], candidates=[cand], chosen=cand)
+        self.app._fill_candidates([cand], result)
+        name = self.app.candidate_tree.item("0", "values")[0]
+        self.assertIn("15 香港演唱会2011", name)
+        self.assertIn("Khalil Fong (Wonderland Live 2008)", name)
+
     def test_selecting_failed_album_shows_full_error(self):
         result = make_result("error")
         result.error = "[Errno 2] No such file or directory: 'zhcdict.json'"

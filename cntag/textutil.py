@@ -26,6 +26,18 @@ def has_cjk(s: str) -> bool:
     return bool(s and CJK_RE.search(s))
 
 
+# Invisible characters that web pages and catalogs leave in names: soft
+# hyphen, zero-width space, word joiner, BOM and direction marks. Zero-width
+# (non-)joiners stay; emoji sequences and some scripts need them.
+_INVISIBLE_RE = re.compile("[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+
+
+def clean_name(s: str) -> str:
+    """A catalog name as it should be written to a tag: without invisible
+    characters or surrounding whitespace."""
+    return _INVISIBLE_RE.sub("", s or "").strip()
+
+
 def most_common_name(values, ignore_generic: bool = False) -> tuple[str, float]:
     """The most frequent non-empty value (compared without case, returned as
     first written) and its share of the values counted. With
@@ -277,19 +289,40 @@ def name_match_score(user_query: str, candidate_name: str) -> float:
 
 
 _YEAR_RE = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
-# Two album names giving different years share at most this much.
-YEAR_CONFLICT_SCORE = 0.3
+# A name that says it is a concert recording: `(Live)`, `Live 2007`, `Live in
+# Hong Kong`, `... Live`, 演唱会, `Yan Chang Hui`. "Live" anywhere else (`Live
+# for Love`) is just a word.
+_LIVE_MARK_RE = re.compile(
+    r"[(\[（【]\s*live(?![a-z])"
+    r"|(?<![a-z])live\s*(?:$|[)\]）】:\-–]|(?:19|20)\d{2}|(?:in|at)(?![a-z])|@|版)"
+    r"|演唱会|演唱會|音乐会|音樂會|现场|現場"
+    r"|(?<![a-z])(?:concert|unplugged|yan\s*chang\s*hui|yin\s*yue\s*hui)(?![a-z])",
+    re.I,
+)
+# Anything an album name may say about being recorded live.
+_LIVE_HINT_RE = re.compile(
+    r"演唱|音乐会|音樂會|现场|現場|巡回|巡迴"
+    r"|(?<![a-z])(?:live|concert|unplugged|tour|on\s*stage|yan\s*chang\s*hui|yin\s*yue\s*hui)(?![a-z])",
+    re.I,
+)
+# Two album names that are different editions share at most this much.
+EDITION_CONFLICT_SCORE = 0.3
 
 
 def album_name_score(query: str, album_name: str) -> float:
-    """name_match_score for album names, plus one rule: when both names give
-    a year and no year is in both, they are different albums (`Live 2007` and
-    `Live 2008`, a 2011 concert and a 2008 one), however alike the rest reads."""
+    """name_match_score for album names, plus two rules for names that are
+    different editions however alike the rest reads: both give a year but no
+    year is in both (`Live 2007` and `Live 2008`), or the query says it was
+    recorded live and the album name says nothing of the kind (`This Love
+    Live 2007` and the studio album `This Love`)."""
     score = name_match_score(query, album_name)
-    query_years = set(_YEAR_RE.findall(query or ""))
-    album_years = set(_YEAR_RE.findall(album_name or ""))
+    query, album_name = query or "", album_name or ""
+    query_years = set(_YEAR_RE.findall(query))
+    album_years = set(_YEAR_RE.findall(album_name))
     if query_years and album_years and not query_years & album_years:
-        return min(score, YEAR_CONFLICT_SCORE)
+        return min(score, EDITION_CONFLICT_SCORE)
+    if _LIVE_MARK_RE.search(query) and not _LIVE_HINT_RE.search(album_name):
+        return min(score, EDITION_CONFLICT_SCORE)
     return score
 
 
