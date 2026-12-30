@@ -17,9 +17,10 @@ This module returns *raw candidates* (artist with all aliases, albums
 with all aliases) — the actual scoring/picking is left to tagger.py
 which already has pinyin-aware matching.
 
-All API responses are cached in cache.py for 30 days, keyed by the
-normalized query, so scanning many albums by the same artist only hits
-each remote endpoint once.
+Answers are cached in cache.py, keyed by the normalized query, so
+scanning many albums by the same artist only hits each remote endpoint
+once: what was found for 30 days, "nothing found" for 3 days, since the
+artist or album may be added later. Failed requests are not cached.
 """
 from __future__ import annotations
 
@@ -29,10 +30,18 @@ import requests
 
 from . import __version__
 from . import cache as _cache
-from .http import RateLimiter, cancellable_sleep, cancelled, http_session, note_failure
+from .http import Cooldown, RateLimiter, cancellable_sleep, cancelled, http_session, note_failure
 from .textutil import has_cjk
 
 # ---------- shared helpers ---------- #
+
+
+# How long "nothing found" is remembered; the other catalogs use the same.
+_EMPTY_TTL = 3 * 24 * 3600
+
+
+def _cached(ns: str, key: str) -> tuple[bool, object]:
+    return _cache.lookup(ns, key, empty_ttl=_EMPTY_TTL)
 
 
 def _norm(s: str) -> str:
@@ -123,8 +132,8 @@ def _mb_find_artist(name: str, cancel: threading.Event | None = None) -> dict | 
     """Return the most likely MB artist record for `name`. The record
     includes aliases; cn_name is computed and stored."""
     cache_key = _norm(name)
-    cached = _cache.get("mb_artist", cache_key)
-    if cached is not None:
+    hit, cached = _cached("mb_artist", cache_key)
+    if hit:
         return cached or None  # {} sentinel = remembered miss
 
     # MB Lucene query — quote the phrase to keep multi-word artist names
@@ -197,8 +206,8 @@ def _mb_artist_albums(artist_id: str, cancel: threading.Event | None = None) -> 
         {id, name, cn_name, aliases, year, primary_type}
     """
     cache_key = artist_id
-    cached = _cache.get("mb_albums", cache_key)
-    if cached is not None:
+    hit, cached = _cached("mb_albums", cache_key)
+    if hit:
         return cached
 
     rgs: list[dict] = []
@@ -221,7 +230,7 @@ def _mb_artist_albums(artist_id: str, cancel: threading.Event | None = None) -> 
         )
         if data is None:
             # The request failed (503, timeout): use what we have for now, but
-            # don't remember a partial or empty discography for 30 days.
+            # don't remember a partial or empty discography.
             complete = False
             break
         chunk = data.get("release-groups") or []
@@ -258,16 +267,30 @@ WD_API = "https://www.wikidata.org/w/api.php"
 WD_SPARQL = "https://query.wikidata.org/sparql"
 WD_HEADERS = MB_HEADERS   # Wikimedia asks for the same identifying User-Agent
 _QID_RE = re.compile(r"^Q\d+$")
+# Wikimedia asks for one request at a time; Wikidata is only the fallback.
+WD_MIN_INTERVAL = 1.0
+_wd_limiter = RateLimiter("Wikidata", 1, WD_MIN_INTERVAL, notify_after=WD_MIN_INTERVAL * 2)
+_wd_cooldown = Cooldown(60)   # after a refusal (403 / 429 from the query service)
 
 
-def _wd_get(params: dict, cancel: threading.Event | None = None) -> dict | None:
-    p = dict(params)
-    p["format"] = "json"
+def _wd_request(url: str, params: dict, timeout: float,
+                cancel: threading.Event | None = None) -> dict | None:
+    """GET a Wikidata endpoint, the API or the SPARQL query service: parsed
+    JSON on 200, None otherwise. Paced like MusicBrainz; after a refusal
+    Wikidata is left alone for a minute. A connection error gets one retry."""
+    if _wd_cooldown.active():
+        note_failure()
+        return None
+    if not _wd_limiter.acquire(cancel):
+        return None
     for attempt in range(2):
         if cancelled(cancel):
             return None
         try:
-            r = http_session().get(WD_API, params=p, headers=WD_HEADERS, timeout=15)
+            r = http_session().get(url, params=params, headers=WD_HEADERS, timeout=timeout)
+            if r.status_code in (403, 429):
+                _wd_cooldown.trip()
+                return None
             if r.status_code != 200:
                 note_failure()
                 return None
@@ -281,12 +304,16 @@ def _wd_get(params: dict, cancel: threading.Event | None = None) -> dict | None:
     return None
 
 
+def _wd_get(params: dict, cancel: threading.Event | None = None) -> dict | None:
+    return _wd_request(WD_API, {**params, "format": "json"}, 15, cancel)
+
+
 def _wd_find_artist(name: str, cancel: threading.Event | None = None) -> dict | None:
     """Search Wikidata for an artist matching `name`, return the entry
     with Chinese label/aliases if any."""
     cache_key = _norm(name)
-    cached = _cache.get("wd_artist", cache_key)
-    if cached is not None:
+    hit, cached = _cached("wd_artist", cache_key)
+    if hit:
         return cached or None
 
     search = _wd_get({
@@ -385,8 +412,8 @@ def _wd_artist_albums(qid: str, cancel: threading.Event | None = None) -> list[d
     """SPARQL: get all studio albums where the artist is performer (P175)."""
     if not _QID_RE.match(qid or ""):
         return []
-    cached = _cache.get("wd_albums", qid)
-    if cached is not None:
+    hit, cached = _cached("wd_albums", qid)
+    if hit:
         return cached
     if cancelled(cancel):
         return []
@@ -405,19 +432,8 @@ def _wd_artist_albums(qid: str, cancel: threading.Event | None = None) -> list[d
     }}
     LIMIT 200
     """
-    try:
-        r = http_session().get(
-            WD_SPARQL,
-            params={"query": query, "format": "json"},
-            headers=WD_HEADERS,
-            timeout=20,
-        )
-        if r.status_code != 200:
-            note_failure()
-            return []
-        data = r.json()
-    except (requests.RequestException, ValueError):
-        note_failure()
+    data = _wd_request(WD_SPARQL, {"query": query, "format": "json"}, 20, cancel)
+    if data is None:
         return []
 
     out: list[dict] = []
